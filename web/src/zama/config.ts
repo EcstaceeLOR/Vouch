@@ -5,7 +5,10 @@ export const CUSDC: Address = '0xbD875FBC6048461f703691793049Da082CeF9e78';
 
 const configured: string | undefined = import.meta.env.VITE_VOUCH_ADDRESS;
 
-/** Null until the contract is deployed and its address is set in the environment. */
-export const VOUCH: Address | null = configured && isAddress(configured) ? configured : null;
+/** The live contract, unless another address is set in the environment. */
+export const VOUCH: Address =
+  configured && isAddress(configured) ? configured : '0x3d2CC19d77d49016c54e28857908799e8B0dBFDc';
 
 export const RPC_URL: string = import.meta.env.VITE_BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org';
+
+export const EXPLORER = 'https://testnet.bscscan.com';
