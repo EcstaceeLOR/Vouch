@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import { Covered } from './Covered.tsx';
 import { usdc } from './format.ts';
-import { Problem, Row, useAction, Waiting } from './ui.tsx';
+import { Problem, Progress, Row, useAction, Waiting } from './ui.tsx';
+import { getTestMoney } from './vouch/contract.ts';
 import type { Wallet } from './wallet/useWallet.ts';
 import { encryptAmount, forgetPermissions, revealBalance, type Session } from './zama/client.ts';
 import { CUSDC, EXPLORER, VOUCH } from './zama/config.ts';
+
+const TEST_MONEY = 500_000_000n;
 
 export function Account({ session, wallet }: { session: Session; wallet: Wallet }) {
   const { busy, problem, run } = useAction();
   const [balance, setBalance] = useState<bigint | null>(null);
   const [seconds, setSeconds] = useState<number | null>(null);
+  const [progress, setProgress] = useState<string | null>(null);
 
   return (
     <>
@@ -27,7 +31,25 @@ export function Account({ session, wallet }: { session: Session; wallet: Wallet 
               <button onClick={() => setBalance(null)}>Hide</button>
             )}
           </Row>
+          <Row title="Get test money" detail="This step is public. Once the money is confidential, only you can see your balance.">
+            <button
+              disabled={busy !== null}
+              onClick={() => run('money', async () => {
+                try {
+                  await getTestMoney(session, TEST_MONEY, setProgress);
+                  setBalance(null);
+                  setProgress(`Added ${usdc(TEST_MONEY)}. Reveal your balance to see it.`);
+                } catch (e) {
+                  setProgress(null);
+                  throw e;
+                }
+              })}
+            >
+              {busy === 'money' ? 'Working…' : `Get ${usdc(TEST_MONEY)}`}
+            </button>
+          </Row>
         </ul>
+        <Progress text={progress} />
         <Problem text={problem} />
       </section>
 
