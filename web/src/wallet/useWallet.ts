@@ -9,7 +9,7 @@ export interface WalletOption {
   provider: EIP1193Provider;
 }
 
-const REMEMBER = 'vetovouch.wallet';
+const REMEMBER = 'vouch.wallet';
 const recall = () => { try { return localStorage.getItem(REMEMBER); } catch { return null; } };
 const remember = (id: string | null) => {
   try { id ? localStorage.setItem(REMEMBER, id) : localStorage.removeItem(REMEMBER); } catch { /* private window */ }

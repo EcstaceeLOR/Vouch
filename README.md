@@ -1,11 +1,11 @@
-# VetoVouch
+# Vouch
 
 [![Contracts](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml)
 [![Web app](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml)
 
 **Pay through people who trust you. Nobody sees how much.**
 
-VetoVouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
+Vouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
@@ -40,7 +40,7 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 
 - People in the middle of a route can work out the amount that passed through them, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts could narrow down a hidden limit, so attempts are capped per day.
-- VetoVouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
+- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
 - The code has not been audited. Use test tokens only.
 
 ## Why it needs Zama
@@ -86,7 +86,7 @@ npm run deploy:testnet
 
 | Path | What it is |
 |---|---|
-| `contracts/contracts/VetoVouch.sol` | The credit network |
+| `contracts/contracts/Vouch.sol` | The credit network |
 | `contracts/test/` | Tests, grouped by topic |
 | `contracts/ignition/` | Deployment script |
 | `web/src/demo/` | The guided demo and its rules, which copy the contract's |
