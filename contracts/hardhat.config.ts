@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [hardhatToolboxViemPlugin, fhevmPlugin],
   solidity: {
     version: '0.8.28',
-    settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 800 } },
+    // The same settings Hardhat uses when deploying, so the tests run on the code that is live.
+    settings: { evmVersion: 'cancun', optimizer: { enabled: true, runs: 200 } },
   },
   networks: {
     bscTestnet: {
