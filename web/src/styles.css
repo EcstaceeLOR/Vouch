@@ -120,7 +120,31 @@ dd { margin-top: 0.1875rem; height: 1.875rem; }
 .rows > li:first-child { border-top: 0; }
 .rows strong { display: block; }
 .rows small { font-size: 0.9375rem; color: var(--muted); overflow-wrap: anywhere; }
-.panel .problem { color: var(--ink); border-left: 4px solid var(--chidi); padding-left: 0.875rem; }
+
+.panel-head { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.75rem 1rem; }
+.panel small { color: var(--muted); font-size: 0.9375rem; }
+.fields { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.25rem; }
+.fields .wide { grid-column: 1 / -1; }
+.fields label, .edit label, .routes legend { display: block; font-weight: 600; margin-bottom: 0.5rem; }
+.fields small { display: block; margin-top: 0.375rem; }
+.fields input { width: 100%; font: 500 1rem/1.2 var(--body); color: inherit; background: var(--ground); border: 1.5px solid var(--line); border-radius: 8px; padding: 0.6875rem 0.75rem; }
+.fields .field input { padding-left: 1.75rem; }
+.amounts { display: flex; gap: 1rem 1.75rem; }
+.rows .amounts { margin-left: auto; }
+.edit { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.edit label { flex-basis: 100%; margin: 0; }
+.edit .field { width: 11rem; }
+.address { overflow-wrap: anywhere; color: var(--ink); font-weight: 600; }
+.routes { width: 100%; display: grid; gap: 0.5rem; }
+.routes label { display: flex; align-items: baseline; gap: 0.75rem; padding: 0.75rem 0.875rem; border: 1.5px solid var(--line); border-radius: 8px; cursor: pointer; }
+.routes label:has(:checked) { border-color: var(--ink); }
+.routes strong { overflow-wrap: anywhere; }
+.routes small { display: block; }
+.feedback { display: grid; gap: 0.5rem; padding: 1rem clamp(1.125rem, 3vw, 2rem); }
+.feedback :empty { display: none; }
+.feedback:not(:has(:not(:empty))) { padding: 0.5rem; }
+.done { border-left: 4px solid var(--bola); padding-left: 0.875rem; }
+.problem { color: var(--ink); border-left: 4px solid var(--chidi); padding-left: 0.875rem; }
 
 @media (max-width: 52rem) {
   .chain { grid-template-columns: 1fr; }
@@ -131,9 +155,14 @@ dd { margin-top: 0.1875rem; height: 1.875rem; }
   .cord[data-run='true']::after { transform: translateY(-101%); animation-name: travel-down; }
   .link dl { padding: 0.875rem 0 1rem 0.25rem; }
   .actions { grid-template-columns: minmax(0, 1fr); }
+  .rows .amounts { margin-left: 0; flex-basis: 100%; }
   .note, .outcome { min-height: 4.7em; }
 }
 @keyframes travel-down { to { transform: translateY(101%); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (max-width: 30rem) {
+  .top { flex-wrap: wrap; gap: 0.25rem 1rem; }
+  .fields { grid-template-columns: minmax(0, 1fr); }
 }
