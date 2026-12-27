@@ -20,7 +20,7 @@ export function App() {
     <>
       <header className="top">
         <a className="wordmark" href="#demo">
-          VetoVouch
+          Vouch
         </a>
         <nav aria-label="Main">
           <a href="#demo" aria-current={page === 'demo' ? 'page' : undefined}>
@@ -42,7 +42,7 @@ export function App() {
       </main>
       <footer>
         <p>
-          VetoVouch is a hackathon project on BSC testnet. It has not been audited, so use test tokens only.{' '}
+          Vouch is a hackathon project on BSC testnet. It has not been audited, so use test tokens only.{' '}
           <a href="https://github.com/EcstaceeLOR/Vouch">Source code</a>
         </p>
       </footer>

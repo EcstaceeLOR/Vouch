@@ -1,7 +1,7 @@
 import type { ZamaSDK } from '@zama-fhe/sdk';
 import { createPublicClient, createWalletClient, custom, http, type Address, type EIP1193Provider, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { CUSDC, RPC_URL, VETOVOUCH } from './config.ts';
+import { CUSDC, RPC_URL, VOUCH } from './config.ts';
 
 export const publicClient = createPublicClient({ chain: bscTestnet, transport: http(RPC_URL) });
 
@@ -55,7 +55,7 @@ export async function encryptAmount(s: Session, amount: bigint, contractAddress:
 
 /** One signature covers both contracts, so people are asked once rather than for every number. */
 async function allowReading(sdk: ZamaSDK) {
-  await sdk.permits.grantPermit(VETOVOUCH ? [CUSDC, VETOVOUCH] : [CUSDC]);
+  await sdk.permits.grantPermit(VOUCH ? [CUSDC, VOUCH] : [CUSDC]);
 }
 
 export async function revealBalance(s: Session): Promise<bigint> {

@@ -3,7 +3,7 @@ import { Covered } from './Covered.tsx';
 import { usdc } from './format.ts';
 import type { Wallet } from './wallet/useWallet.ts';
 import { encryptAmount, forgetPermissions, revealBalance } from './zama/client.ts';
-import { CUSDC, VETOVOUCH } from './zama/config.ts';
+import { CUSDC, VOUCH } from './zama/config.ts';
 import { explain } from './zama/explain.ts';
 
 /** Runs one action at a time and keeps its progress and any problem to show. */
@@ -42,7 +42,7 @@ function Connect({ wallet }: { wallet: Wallet }) {
   return (
     <section className="panel">
       <h2>Connect a wallet</h2>
-      <p>VetoVouch runs on BSC testnet, where the money isn’t real. Connecting only shares your address.</p>
+      <p>Vouch runs on BSC testnet, where the money isn’t real. Connecting only shares your address.</p>
       {wallet.options.length ? (
         <div className="wallets">
           {wallet.options.map((o) => (
@@ -133,7 +133,7 @@ function Ready({ wallet }: { wallet: Wallet }) {
               {busy === 'test' ? <Waiting text="Encrypting" /> : 'Test encryption'}
             </button>
           </Row>
-          <Row title="VetoVouch contract" detail={VETOVOUCH ?? 'Not deployed yet. Vouching and paying will appear here once it is.'}>
+          <Row title="Vouch contract" detail={VOUCH ?? 'Not deployed yet. Vouching and paying will appear here once it is.'}>
             {null}
           </Row>
         </ul>

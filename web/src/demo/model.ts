@@ -1,4 +1,4 @@
-// A plain-number copy of the rules in contracts/contracts/VetoVouch.sol, used by the guided demo.
+// A plain-number copy of the rules in contracts/contracts/Vouch.sol, used by the guided demo.
 // Amounts are whole cents. Nothing here is encrypted: the demo hides values with `canSee`.
 
 export type Person = string;
