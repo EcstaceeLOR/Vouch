@@ -120,6 +120,13 @@ export function History({ session }: { session: Session }) {
   );
 }
 
+/** Only says “paid” once that is certain, so a seller never mistakes an attempt for a payment. */
+function title(sent: boolean, other: string, ok: bigint | boolean | undefined): string {
+  if (ok === true) return sent ? `You paid ${other}` : `${other} paid you`;
+  if (ok === false) return sent ? `You tried to pay ${other}` : `${other} tried to pay you`;
+  return sent ? `You sent ${other} a payment` : `${other} sent you a payment`;
+}
+
 function Mine({ payment: p, me, ok, amount, nameOf }: {
   payment: Payment;
   me: Address;
@@ -132,7 +139,7 @@ function Mine({ payment: p, me, ok, amount, nameOf }: {
   return (
     <li>
       <div>
-        <strong>{sent ? `You paid ${nameOf(p.payee)}` : `${nameOf(p.payer)} paid you`}</strong>
+        <strong>{title(sent, nameOf(sent ? p.payee : p.payer), ok)}</strong>
         <small>{when(p.at)}, {through(p.hops)}</small>
       </div>
       <dl className="amounts">
