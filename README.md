@@ -1,12 +1,15 @@
-# VetoVouch
+# Vouch
+
+[![Contracts](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml)
+[![Web app](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml)
 
 **Pay through people who trust you. Nobody sees how much.**
 
-VetoVouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
+Vouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contracts are being written and tested. Nothing is deployed yet. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract and a guided demo work locally. Nothing is deployed yet. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -37,7 +40,7 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 
 - People in the middle of a route can work out the amount that passed through them, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts could narrow down a hidden limit, so attempts are capped per day.
-- VetoVouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
+- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
 - The code has not been audited. Use test tokens only.
 
 ## Why it needs Zama
@@ -46,14 +49,35 @@ The contract has to compare and update secrets that belong to different people w
 
 ## Run it locally
 
-You need Node.js 22.23.4 or later.
+You need Node.js 24 or later.
+
+### Web app
+
+The guided demo works without a wallet or a deployed contract.
 
 ```sh
 git clone https://github.com/EcstaceeLOR/Vouch.git
+cd Vouch/web
+npm install
+npm run dev
+```
+
+### Contracts
+
+```sh
 cd Vouch/contracts
 npm install --legacy-peer-deps
 npm run build
 npm test
+```
+
+### Deploy to BSC testnet
+
+Use a wallet made only for testing. The first command stores its private key in Hardhat's encrypted keystore, outside this project.
+
+```sh
+npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
+npm run deploy:testnet
 ```
 
 `--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
@@ -62,9 +86,12 @@ npm test
 
 | Path | What it is |
 |---|---|
-| `contracts/contracts/VetoVouch.sol` | The credit network |
+| `contracts/contracts/Vouch.sol` | The credit network |
 | `contracts/test/` | Tests, grouped by topic |
 | `contracts/ignition/` | Deployment script |
+| `web/src/demo/` | The guided demo and its rules, which copy the contract's |
+| `web/src/zama/` | Encrypting and decrypting in the browser |
+| `web/src/wallet/` | Connecting a wallet |
 
 ## Roadmap
 
