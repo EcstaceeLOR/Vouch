@@ -83,6 +83,10 @@ contract VetoVouch is ZamaBscConfig {
     ///         Existing debt is not erased by a veto.
     function vouch(address friend, externalEuint64 encryptedLimit, bytes calldata proof) external {
         if (friend == address(0) || friend == msg.sender) revert InvalidFriend();
+        if (!hasVouched[msg.sender][friend] && !hasVouched[friend][msg.sender]) {
+            _storeDebt(msg.sender, friend, _uniqueZero());
+            _storeDebt(friend, msg.sender, _uniqueZero());
+        }
 
         euint64 newLimit = FHE.min(FHE.fromExternal(encryptedLimit, proof), MAX_AMOUNT);
         _limit[msg.sender][friend] = newLimit;
@@ -227,6 +231,15 @@ contract VetoVouch is ZamaBscConfig {
     function _reduceDebt(address debtor, address creditor, euint64 amount) private returns (euint64 applied) {
         applied = FHE.min(amount, _owes[debtor][creditor]);
         _storeDebt(debtor, creditor, FHE.sub(_owes[debtor][creditor], applied));
+    }
+
+    /// @dev A ciphertext handle is derived from the operation and its inputs, and permissions attach
+    ///      to the handle. If every debt started from the same zero, the first payment through a
+    ///      route would give each hop the same handle, so people on one hop could decrypt another.
+    ///      Starting each debt from its own random-derived zero keeps all later handles distinct.
+    function _uniqueZero() private returns (euint64) {
+        euint64 r = FHE.randEuint64();
+        return FHE.sub(r, r);
     }
 
     function _storeDebt(address debtor, address creditor, euint64 value) private {
