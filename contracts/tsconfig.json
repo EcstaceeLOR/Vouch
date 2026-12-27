@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "target": "es2023", "module": "node20", "moduleResolution": "node16",
+    "strict": true, "esModuleInterop": true, "skipLibCheck": true,
+    "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, "noEmit": true, "types": ["node"]
+  },
+  "include": ["hardhat.config.ts", "test", "ignition", "artifacts"]
+}
