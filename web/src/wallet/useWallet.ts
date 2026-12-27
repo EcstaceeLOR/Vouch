@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useState } from 'react';
+import { getAddress, numberToHex, type Address, type EIP1193Provider } from 'viem';
+import { bscTestnet } from 'viem/chains';
+
+export interface WalletOption {
+  id: string;
+  name: string;
+  icon?: string;
+  provider: EIP1193Provider;
+}
+
+const REMEMBER = 'vetovouch.wallet';
+const recall = () => { try { return localStorage.getItem(REMEMBER); } catch { return null; } };
+const remember = (id: string | null) => {
+  try { id ? localStorage.setItem(REMEMBER, id) : localStorage.removeItem(REMEMBER); } catch { /* private window */ }
+};
+
+/** Browser wallets announce themselves with EIP-6963. Older ones only set window.ethereum. */
+function useWalletOptions() {
+  const [options, setOptions] = useState<WalletOption[]>([]);
+  useEffect(() => {
+    const add = (o: WalletOption) => setOptions((all) => (all.some((x) => x.id === o.id) ? all : [...all, o]));
+    const onAnnounce = (e: Event) => {
+      const { info, provider } = (e as CustomEvent).detail ?? {};
+      if (info?.rdns && provider) add({ id: info.rdns, name: info.name, icon: info.icon, provider });
+    };
+    window.addEventListener('eip6963:announceProvider', onAnnounce);
+    window.dispatchEvent(new Event('eip6963:requestProvider'));
+    const timer = setTimeout(() => {
+      const legacy = (window as { ethereum?: EIP1193Provider }).ethereum;
+      if (legacy) setOptions((all) => (all.length ? all : [{ id: 'injected', name: 'Browser wallet', provider: legacy }]));
+    }, 300);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('eip6963:announceProvider', onAnnounce);
+    };
+  }, []);
+  return options;
+}
+
+export function useWallet() {
+  const options = useWalletOptions();
+  const [active, setActive] = useState<WalletOption | null>(null);
+  const [address, setAddress] = useState<Address | null>(null);
+  const [chainId, setChainId] = useState<number | null>(null);
+
+  const attach = useCallback(async (option: WalletOption, ask: boolean) => {
+    const accounts = await option.provider.request({ method: ask ? 'eth_requestAccounts' : 'eth_accounts' });
+    if (!accounts[0]) return;
+    const chain = await option.provider.request({ method: 'eth_chainId' });
+    setActive(option);
+    setAddress(getAddress(accounts[0]));
+    setChainId(Number(chain));
+    remember(option.id);
+  }, []);
+
+  // Reconnect quietly to the wallet used last time. This never opens a wallet prompt.
+  useEffect(() => {
+    const last = !active && options.find((o) => o.id === recall());
+    if (last) attach(last, false).catch(() => {});
+  }, [options, active, attach]);
+
+  const disconnect = useCallback(() => {
+    remember(null);
+    setActive(null);
+    setAddress(null);
+    setChainId(null);
+  }, []);
+
+  useEffect(() => {
+    if (!active) return;
+    const { provider } = active;
+    const onAccounts = (a: Address[]) => (a[0] ? setAddress(getAddress(a[0])) : disconnect());
+    const onChain = (id: string) => setChainId(Number(id));
+    provider.on('accountsChanged', onAccounts);
+    provider.on('chainChanged', onChain);
+    return () => {
+      provider.removeListener('accountsChanged', onAccounts);
+      provider.removeListener('chainChanged', onChain);
+    };
+  }, [active, disconnect]);
+
+  const switchNetwork = useCallback(async () => {
+    if (!active) return;
+    const chainId = numberToHex(bscTestnet.id);
+    try {
+      await active.provider.request({ method: 'wallet_switchEthereumChain', params: [{ chainId }] });
+    } catch (e) {
+      const code = (e as { code?: number; data?: { originalError?: { code?: number } } }) ?? {};
+      if (code.code !== 4902 && code.data?.originalError?.code !== 4902) throw e;
+      await active.provider.request({
+        method: 'wallet_addEthereumChain',
+        params: [{
+          chainId,
+          chainName: 'BNB Smart Chain Testnet',
+          nativeCurrency: bscTestnet.nativeCurrency,
+          rpcUrls: [bscTestnet.rpcUrls.default.http[0]],
+          blockExplorerUrls: ['https://testnet.bscscan.com'],
+        }],
+      });
+    }
+  }, [active]);
+
+  return {
+    options,
+    provider: active?.provider ?? null,
+    walletName: active?.name ?? null,
+    address,
+    onRightNetwork: chainId === bscTestnet.id,
+    connect: (o: WalletOption) => attach(o, true),
+    disconnect,
+    switchNetwork,
+  };
+}
+
+export type Wallet = ReturnType<typeof useWallet>;
