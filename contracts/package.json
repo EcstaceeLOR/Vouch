@@ -5,7 +5,8 @@
   "scripts": {
     "test": "hardhat test nodejs",
     "build": "hardhat build",
-    "typecheck": "tsc"
+    "typecheck": "tsc",
+    "deploy:testnet": "hardhat ignition deploy ignition/modules/VetoVouch.ts --network bscTestnet"
   },
   "license": "Apache-2.0",
   "type": "module",
