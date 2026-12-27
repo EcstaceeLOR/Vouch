@@ -112,7 +112,7 @@ dd { margin-top: 0.1875rem; height: 1.875rem; }
 .panel { background: var(--surface); border-radius: 16px; padding: clamp(1.125rem, 3vw, 2rem); display: grid; gap: 1rem; justify-items: start; }
 .panel + .panel { margin-top: 1rem; }
 .panel p { color: var(--muted); }
-.wallets { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.wallets { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
 .wallets button { display: inline-flex; align-items: center; gap: 0.625rem; }
 .wallets img { width: 1.5rem; height: 1.5rem; border-radius: 4px; }
 .rows { width: 100%; }
