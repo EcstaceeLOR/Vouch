@@ -9,7 +9,7 @@ Vouch turns everyday trust into spending power. You vouch for people you know, u
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contract and a guided demo work locally. Nothing is deployed yet. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and can vouch, veto and pay. Settling debts in the app comes next. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -47,13 +47,25 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 
 The contract has to compare and update secrets that belong to different people who don't share them with each other. Zama's fully homomorphic encryption lets a smart contract do that maths while the numbers stay encrypted.
 
+Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof has to know every secret in it, and no one here knows both limits. Vouch does use them for one job: Zama's library attaches a proof to every encrypted amount, made in the browser, showing that the amount is valid without revealing it.
+
+## Live contract
+
+| | |
+|---|---|
+| Network | BSC testnet (chain 97) |
+| Address | [`0x3d2CC19d77d49016c54e28857908799e8B0dBFDc`](https://testnet.bscscan.com/address/0x3d2CC19d77d49016c54e28857908799e8B0dBFDc) |
+| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x3d2CC19d77d49016c54e28857908799e8B0dBFDc) |
+| Deployment | [`0xf5b0b42e…1089047cd1`](https://testnet.bscscan.com/tx/0xf5b0b42ea88c69d84d0652c03eb749d3f2b9ec0edeceee3005a22d1089047cd1) |
+| Settles in | [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+
 ## Run it locally
 
 You need Node.js 24 or later.
 
 ### Web app
 
-The guided demo works without a wallet or a deployed contract.
+The guided demo works without a wallet. The other pages use the live contract, so they need a browser wallet with a little test BNB on BSC testnet.
 
 ```sh
 git clone https://github.com/EcstaceeLOR/Vouch.git
@@ -80,6 +92,8 @@ npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
 npm run deploy:testnet
 ```
 
+In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` as shown in `web/.env.example`.
+
 `--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
 
 ## Project layout
@@ -88,8 +102,9 @@ npm run deploy:testnet
 |---|---|
 | `contracts/contracts/Vouch.sol` | The credit network |
 | `contracts/test/` | Tests, grouped by topic |
-| `contracts/ignition/` | Deployment script |
+| `contracts/ignition/` | Deployment script and the record of the live deployment |
 | `web/src/demo/` | The guided demo and its rules, which copy the contract's |
+| `web/src/vouch/` | Talking to the contract and finding routes |
 | `web/src/zama/` | Encrypting and decrypting in the browser |
 | `web/src/wallet/` | Connecting a wallet |
 
