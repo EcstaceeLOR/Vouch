@@ -9,6 +9,7 @@ export const vouchAbi = parseAbi([
   'function limitOf(address voucher, address friend) view returns (bytes32)',
   'function debtOf(address debtor, address creditor) view returns (bytes32)',
   'function getPayment(uint256 id) view returns (Payment)',
+  'function paymentCount() view returns (uint256)',
   'function vouchedFor(address voucher) view returns (address[])',
   'function vouchedBy(address friend) view returns (address[])',
   'function attemptsLeft(address payer) view returns (uint256)',
