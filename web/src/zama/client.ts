@@ -68,16 +68,31 @@ async function allowReading(sdk: ZamaSDK) {
 export async function revealBalance(s: Session): Promise<bigint> {
   const sdk = await getSdk(s.provider, s.address);
   await allowReading(sdk);
-  return sdk.createToken(CUSDC).balanceOf(s.address);
+  return retry(() => sdk.createToken(CUSDC).balanceOf(s.address), 6, 4_000, notReady);
 }
 
 /** Amounts for the Vouch contract, encrypted ahead of time where possible. */
 export const early = createEarly((s: Session, amount: bigint) => encryptAmount(s, amount, VOUCH));
+/** The same for the token, because an encrypted amount only works in the contract it was made for. */
+export const earlyForToken = createEarly((s: Session, amount: bigint) => encryptAmount(s, amount, CUSDC));
 
 /** Zama's service reads at most 2,048 encrypted bits per request, and each amount uses 64. */
 const PER_REQUEST = 30;
 /** A new result takes a few seconds to reach Zama's service, and looks like one of these until then. */
 const NOT_READY = new Set(['NO_CIPHERTEXT', 'NOT_ENTITLED', 'RELAYER_REQUEST_FAILED', 'DECRYPTION_FAILED']);
+
+/** Retries while `wait` says the problem should pass by itself. */
+export async function retry<T>(work: () => Promise<T>, attempts: number, pause: number, wait: (e: unknown) => boolean = () => true): Promise<T> {
+  for (let left = attempts; ; left--) {
+    try {
+      return await work();
+    } catch (e) {
+      if (left <= 1 || !wait(e)) throw e;
+      await new Promise((r) => setTimeout(r, pause));
+    }
+  }
+}
+const notReady = (e: unknown) => NOT_READY.has((e as { code?: string }).code ?? '');
 
 /** Reads values this wallet is allowed to see. Keys of the result are the handles that were passed in. */
 export async function reveal(s: Session, handles: Hex[], attempts = 1): Promise<Record<Hex, bigint | boolean>> {
@@ -87,15 +102,7 @@ export async function reveal(s: Session, handles: Hex[], attempts = 1): Promise<
   const values: Record<Hex, bigint | boolean> = {};
   for (let i = 0; i < wanted.length; i += PER_REQUEST) {
     const part = wanted.slice(i, i + PER_REQUEST).map((encryptedValue) => ({ encryptedValue, contractAddress: VOUCH }));
-    for (let left = attempts; ; left--) {
-      try {
-        Object.assign(values, await sdk.decryption.decryptValues(part));
-        break;
-      } catch (e) {
-        if (left <= 1 || !NOT_READY.has((e as { code?: string }).code ?? '')) throw e;
-        await new Promise((r) => setTimeout(r, 4_000));
-      }
-    }
+    Object.assign(values, await retry(() => sdk.decryption.decryptValues(part), attempts, 4_000, notReady));
   }
   return values;
 }
