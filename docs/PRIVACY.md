@@ -1,0 +1,96 @@
+# Privacy and threat model
+
+What Vouch hides, what it doesn't, who you have to trust, and how each claim can be checked.
+
+## The secret worth protecting
+
+A credit limit says how much one person trusts another. Shown publicly, it embarrasses friends, tells rivals who a trader depends on, and makes cutting someone off a public event. Vouch lets a contract act on those numbers without anyone else learning them.
+
+## What is hidden
+
+| Information | Who can decrypt it |
+|---|---|
+| A credit limit | The person who set it. Not the friend it is for |
+| A debt | The debtor and the creditor |
+| A payment's amount and result | The payer and the payee |
+| Which limit stopped a declined payment | Nobody |
+| Whether a limit change was a raise, a cut or a veto | The person who made it |
+| How much a settlement paid | The debtor and the creditor, by comparing the debt before and after |
+
+## What is public
+
+- Every address, and who has vouched for whom.
+- The route and time of every payment, and that a settlement happened.
+- How much USDC someone turns into confidential USDC. What they do with it afterwards is hidden.
+
+**This is the biggest limit of the design.** Vouch hides amounts, not relationships. Anyone who can link an address to a person can see that person's connections. Using a separate address for Vouch helps.
+
+## What people can still work out
+
+**People in the middle of a route learn the amount.** Their own two debts change by it, and they can read both.
+
+**A payer can narrow down a hidden limit.** Each payment answers one yes-or-no question: is there enough room on the whole route? Each payer gets 20 attempts per day, which slows guessing but doesn't stop it, since 20 well-chosen guesses can get close to the number. Three things make it less useful:
+
+- It measures the room left at the tightest point of the route, not one person's limit.
+- Every accepted guess creates a real debt, which also changes the answer to the next guess.
+- Every attempt is public, so a burst of them is easy to notice.
+
+**A friend can notice a veto.** Their payments start being declined. They can't tell which person on the route caused it, unless the route has only one.
+
+**Changes are visible, even though their content isn't.** Everyone sees that Bola updated Chidi's limit. Nobody else can tell which way.
+
+## How the design protects people
+
+- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route, both used exactly 895,728 gas.
+- **A veto is a limit of zero.** It uses the same function and event as any other change.
+- **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
+- **Each debt has its own encrypted starting value.** See the next section.
+- **Encrypted amounts are used once.** An encrypted value has a public fingerprint, so sending the same one twice would show that two amounts are equal. The web app never reuses one.
+- **Amounts can't overflow.** Limits and payments are capped at 2^60 units.
+- **Settling can't fake a repayment.** Debt falls only by what the token contract really moved. Anything extra goes back in the same transaction.
+- **No administrator.** The contract has no owner, pause switch or upgrade path, so nobody can change the rules or grant themselves access.
+
+## A bug our privacy tests caught
+
+Permission to decrypt belongs to an encrypted value's fingerprint, and the same calculation on the same inputs gives the same fingerprint.
+
+In an early version, every new debt started from the same encrypted zero. The first payment along a route then did the same calculation at each hop, so all the debts ended up sharing one fingerprint, and one set of permissions. Chidi could decrypt what Bola owed Ada.
+
+Each debt now starts from its own random value minus itself: still zero, but unique. A test sends a payment along the longest route and checks that all eight debts are distinct and that each of the five people can read only their own.
+
+## Who you have to trust
+
+| Who | What for |
+|---|---|
+| Zama's network | It does the encrypted computing and holds the decryption key, split between several operators. If enough of them worked together, they could decrypt everything |
+| The token | Settlement uses Zama's test version of confidential USDC |
+| The website | It handles your numbers before they are encrypted. A tampered copy could steal them, so check the address or run it yourself |
+| Your wallet and device | Anyone who controls your wallet can read what you can read |
+| Network servers | BSC servers and Zama's service see your internet address and which encrypted values you ask about, but not the amounts. Vouch doesn't hide your internet address |
+
+Permission to decrypt is a free signature, saved in your browser until it expires. **Disconnect** on the account page removes it. Nicknames also stay in your browser, because a public name would show who knows whom.
+
+## What Vouch can't prevent
+
+- **Someone not repaying.** The contract records debts but can't collect them.
+- **People working together against you.** If you vouch for Chidi, Chidi can spend that credit with a partner and never repay. You can lose up to the limit you set, never more.
+- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list. The app follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
+
+## Check it yourself
+
+| Claim | Where |
+|---|---|
+| Only the voucher can read a limit | `contracts/test/privacy.test.ts` |
+| Outsiders and middle people can't read a payment | `contracts/test/privacy.test.ts` |
+| Debts on one route never share permissions | `contracts/test/privacy.test.ts` |
+| Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc), [declined](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) |
+| A veto looks like a raise | `contracts/test/veto.test.ts` |
+| Overpaying a debt returns the extra | `contracts/test/settle.test.ts` |
+
+## Before using real money
+
+1. An independent audit of the contract.
+2. Stronger protection against guessing, such as a daily cap set by each voucher or rounding limits to coarse steps.
+3. A way to hide or refuse uninvited vouches.
+4. Hiding relationships as well as amounts, which is an open research problem for this kind of network.
+5. Hiding internet addresses, for example by sending traffic through a mixnet such as Nym.

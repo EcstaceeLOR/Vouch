@@ -39,9 +39,11 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 ### Known limits
 
 - People in the middle of a route can work out the amount that passed through them, because their own debts change by that amount.
-- A payer learns whether a payment was accepted. Repeated attempts could narrow down a hidden limit, so attempts are capped per day.
+- A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
 - Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
 - The code has not been audited. Use test tokens only.
+
+The [privacy and threat model](docs/PRIVACY.md) covers what can still be worked out, who you have to trust, and a privacy bug our tests caught.
 
 ## Why it needs Zama
 
@@ -130,6 +132,7 @@ In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To us
 |---|---|
 | `contracts/contracts/Vouch.sol` | The credit network |
 | `contracts/test/` | Tests, grouped by topic |
+| `docs/PRIVACY.md` | Privacy and threat model |
 | `contracts/ignition/` | Deployment script and the record of the live deployment |
 | `web/src/demo/` | The guided demo and its rules, which copy the contract's |
 | `web/src/vouch/` | Talking to the contract and finding routes |
