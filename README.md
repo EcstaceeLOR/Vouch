@@ -9,7 +9,7 @@ Vouch turns everyday trust into spending power. You vouch for people you know, u
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and can vouch, veto, pay and settle. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and covers the whole flow: vouch, veto, pay, settle, and payment history. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -71,6 +71,21 @@ These transactions were sent through the web app on December 27, 2026. Look for 
 | 4 | Bola vetoes Chidi | [`0x6ec68557`](https://testnet.bscscan.com/tx/0x6ec6855785e097706ba5037f82409fa545b8d095c0a9a67f188d1e9262e3e157) |
 | 5 | Chidi tries to pay again: declined | [`0x6751961a`](https://testnet.bscscan.com/tx/0x6751961a3a78d6434692581209d82d376ea13187dd5577a19e7aab0a07e50169) |
 | 6 | Chidi settles with Bola in confidential USDC | [`0x6e94c567`](https://testnet.bscscan.com/tx/0x6e94c56738dd75a5e10d9fa1535e5c928627b23e8894ed4b972b8f67342c3fd6) |
+
+### Cost of a payment
+
+Zama limits how much encrypted computing one transaction can do, measured in HCU. Four hops is the longest route Vouch allows, and it uses about a quarter of the limit.
+
+| Hops | Total HCU (limit 20,000,000) | HCU in sequence (limit 5,000,000) |
+|---|---|---|
+| 1 | 1,377,032 | 934,000 |
+| 2 | 2,580,032 | 959,000 |
+| 3 | 3,783,032 | 984,000 |
+| 4 | 4,986,032 | 1,009,000 |
+
+`contracts/test/cost.test.ts` measures this on every push. The limits were read from Zama's contract on BSC testnet.
+
+The fee doesn't reveal the result either: on the same route, [an accepted payment](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc) and [a declined one](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) both used exactly 895,728 gas.
 
 ## Run it locally
 
