@@ -6,7 +6,7 @@ import { useWallet } from './wallet/useWallet.ts';
 // The demo doesn't need the blockchain code, so it only loads with these pages.
 const WalletPages = lazy(() => import('./Wallet.tsx').then((m) => ({ default: m.WalletPages })));
 
-const PAGES = ['demo', 'people', 'pay', 'account'] as const;
+const PAGES = ['demo', 'people', 'pay', 'history', 'account'] as const;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);

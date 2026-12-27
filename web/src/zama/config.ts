@@ -14,4 +14,7 @@ export const VOUCH: Address =
 
 export const RPC_URL: string = import.meta.env.VITE_BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org';
 
+/** Used when the first one doesn't answer. */
+export const BACKUP_RPC_URL = 'https://bsc-testnet-rpc.publicnode.com';
+
 export const EXPLORER = 'https://testnet.bscscan.com';
