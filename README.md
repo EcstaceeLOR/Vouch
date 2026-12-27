@@ -71,6 +71,15 @@ npm run build
 npm test
 ```
 
+### Deploy to BSC testnet
+
+Use a wallet made only for testing. The first command stores its private key in Hardhat's encrypted keystore, outside this project.
+
+```sh
+npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
+npm run deploy:testnet
+```
+
 `--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
 
 ## Project layout
