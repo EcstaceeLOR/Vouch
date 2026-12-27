@@ -1,12 +1,15 @@
 # VetoVouch
 
+[![Contracts](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml)
+[![Web app](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml)
+
 **Pay through people who trust you. Nobody sees how much.**
 
 VetoVouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contracts are being written and tested. Nothing is deployed yet. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract and a guided demo work locally. Nothing is deployed yet. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -46,10 +49,22 @@ The contract has to compare and update secrets that belong to different people w
 
 ## Run it locally
 
-You need Node.js 22.23.4 or later.
+You need Node.js 24 or later.
+
+### Web app
+
+The guided demo works without a wallet or a deployed contract.
 
 ```sh
 git clone https://github.com/EcstaceeLOR/Vouch.git
+cd Vouch/web
+npm install
+npm run dev
+```
+
+### Contracts
+
+```sh
 cd Vouch/contracts
 npm install --legacy-peer-deps
 npm run build
@@ -65,6 +80,9 @@ npm test
 | `contracts/contracts/VetoVouch.sol` | The credit network |
 | `contracts/test/` | Tests, grouped by topic |
 | `contracts/ignition/` | Deployment script |
+| `web/src/demo/` | The guided demo and its rules, which copy the contract's |
+| `web/src/zama/` | Encrypting and decrypting in the browser |
+| `web/src/wallet/` | Connecting a wallet |
 
 ## Roadmap
 
