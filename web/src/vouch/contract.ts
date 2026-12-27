@@ -41,6 +41,29 @@ export async function readPeople(me: Address): Promise<Person[]> {
   );
 }
 
+export interface Payment {
+  id: number;
+  payer: Address;
+  payee: Address;
+  /** Unix time in seconds. */
+  at: number;
+  hops: number;
+  /** What moved: zero if it was declined. Only the payer and payee can read these two. */
+  amount: Hex;
+  ok: Hex;
+}
+
+export const countPayments = async () => Number(await publicClient.readContract({ ...contract, functionName: 'paymentCount' }));
+
+/** Payments with ids from `start` up to but not including `end`, newest first. */
+export async function readPayments(start: number, end: number): Promise<Payment[]> {
+  const ids = Array.from({ length: Math.max(0, end - start) }, (_, i) => end - 1 - i);
+  return Promise.all(ids.map(async (id) => {
+    const p = await publicClient.readContract({ ...contract, functionName: 'getPayment', args: [BigInt(id)] });
+    return { id, payer: p.payer, payee: p.payee, at: Number(p.at), hops: p.hops, amount: p.amount, ok: p.ok };
+  }));
+}
+
 export async function readAttempts(me: Address): Promise<{ left: number; max: number }> {
   const [left, max] = await Promise.all([
     publicClient.readContract({ ...contract, functionName: 'attemptsLeft', args: [me] }),

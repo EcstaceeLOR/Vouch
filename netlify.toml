@@ -1,0 +1,8 @@
+# Paths are relative to `base`. Security headers are in web/public/_headers.
+[build]
+  base = "web"
+  command = "npm test && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
