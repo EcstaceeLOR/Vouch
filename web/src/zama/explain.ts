@@ -11,12 +11,14 @@ const MESSAGES: Record<string, string> = {
   RELAYER_REQUEST_FAILED: 'Zama’s encryption service didn’t respond. Wait a moment and try again.',
 };
 
-/** Reasons the contract itself can refuse, by error name. */
+/** Problems recognised by name: reasons the contract can refuse, and network trouble. */
 const REFUSALS: Record<string, string> = {
   InvalidFriend: 'You can’t vouch for yourself. Enter someone else’s address.',
   InvalidRoute: 'That route doesn’t work any more. Look for a route again.',
   NotConnected: 'Two people on this route aren’t connected. Look for a route again.',
   TooManyAttempts: 'You’ve used all your payment attempts for now. You get more within a day.',
+  HttpRequestError: 'The network didn’t answer. Check your internet connection and try again.',
+  TimeoutError: 'The network took too long to answer. Check your internet connection and try again.',
   InsufficientFundsError: 'This wallet doesn’t have enough test BNB for the network fee.',
 };
 

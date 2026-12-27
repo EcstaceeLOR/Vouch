@@ -1,12 +1,12 @@
 import type { ZamaSDK } from '@zama-fhe/sdk';
-import { createPublicClient, createWalletClient, custom, http, type Address, type EIP1193Provider, type Hex } from 'viem';
+import { createPublicClient, createWalletClient, custom, fallback, http, type Address, type EIP1193Provider, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { CUSDC, RPC_URL, VOUCH } from './config.ts';
+import { BACKUP_RPC_URL, CUSDC, RPC_URL, VOUCH } from './config.ts';
 import { createEarly } from './early.ts';
 
 export const publicClient = createPublicClient({
   chain: bscTestnet,
-  transport: http(RPC_URL),
+  transport: fallback([http(RPC_URL), http(BACKUP_RPC_URL)]),
   // Combines the many small reads behind a list of people into one request.
   batch: { multicall: true },
   pollingInterval: 1_000,
