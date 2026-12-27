@@ -13,7 +13,8 @@ export default defineConfig({
       type: 'http',
       chainType: 'l1',
       chainId: 97,
-      url: configVariable('BSC_TESTNET_RPC_URL'),
+      url: process.env.BSC_TESTNET_RPC_URL ?? 'https://bsc-testnet.bnbchain.org',
+      // Kept in Hardhat's encrypted keystore, never in a file in this project.
       accounts: [configVariable('BSC_TESTNET_PRIVATE_KEY')],
     },
   },

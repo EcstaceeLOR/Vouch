@@ -7,7 +7,7 @@ export async function setup(maxAttempts = 20) {
   const { fhevm, viem, networkHelpers } = await network.create();
   const wallets = await viem.getWalletClients();
   const token = await viem.deployContract('TestToken');
-  const vv = await viem.deployContract('VetoVouch', [token.address, maxAttempts]);
+  const vv = await viem.deployContract('Vouch', [token.address, maxAttempts]);
   const pub = await viem.getPublicClient();
   type W = (typeof wallets)[number];
   const addr = (w: W): Address => w.account.address;

@@ -4,12 +4,12 @@ pragma solidity ^0.8.27;
 import {FHE, ebool, euint64, externalEuint64} from "@fhevm/solidity/lib/FHE.sol";
 import {ZamaBscConfig} from "@fhevm/solidity/config/ZamaConfig.sol";
 
-/// @dev The only two calls VetoVouch needs from an ERC-7984 confidential token.
+/// @dev The only two calls Vouch needs from an ERC-7984 confidential token.
 interface IConfidentialToken {
     function confidentialTransfer(address to, euint64 amount) external returns (euint64);
 }
 
-/// @title VetoVouch
+/// @title Vouch
 /// @notice A credit network with hidden limits. People vouch for people they know, up to an
 ///         encrypted amount. A payment can then travel through a chain of those relationships.
 ///
@@ -19,7 +19,7 @@ interface IConfidentialToken {
 ///
 /// What is public: addresses, who has vouched for whom, routes, and timing.
 /// What is encrypted: limits, debts, payment amounts, and whether a payment went through.
-contract VetoVouch is ZamaBscConfig {
+contract Vouch is ZamaBscConfig {
     struct Payment {
         address payer;
         address payee;
