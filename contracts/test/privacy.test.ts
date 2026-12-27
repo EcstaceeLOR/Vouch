@@ -25,6 +25,29 @@ describe('who can see what', () => {
     await assert.rejects(t.debt(chidi, bola, ada), /not authorized/i);
   });
 
+  it('keeps every hop separate on a first payment through the longest route', async () => {
+    const t = await setup();
+    const people = t.wallets.slice(0, 5);
+    for (let i = 0; i < 4; i++) await t.vouch(people[i + 1], people[i], usd(100));
+    await t.pay(people[0], people.slice(1), usd(40));
+
+    const handles = [];
+    for (let i = 0; i < 4; i++) {
+      handles.push(await t.vv.read.debtOf([t.addr(people[i]), t.addr(people[i + 1])]));
+      handles.push(await t.vv.read.debtOf([t.addr(people[i + 1]), t.addr(people[i])]));
+    }
+    assert.equal(new Set(handles).size, handles.length, 'two debts share a handle');
+
+    for (let hop = 0; hop < 4; hop++) {
+      for (const [i, person] of people.entries()) {
+        const allowed = i === hop || i === hop + 1;
+        const read = t.debt(people[hop], people[hop + 1], person);
+        if (allowed) assert.equal(await read, usd(40));
+        else await assert.rejects(read, /not authorized/i);
+      }
+    }
+  });
+
   it('does not reveal a declined payment through the transaction status or events', async () => {
     const t = await setup();
     const [ada, bola] = t.wallets;
