@@ -9,7 +9,7 @@ Vouch turns everyday trust into spending power. You vouch for people you know, u
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and can vouch, veto and pay. Settling debts in the app comes next. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and can vouch, veto, pay and settle. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -58,6 +58,19 @@ Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof 
 | Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x3d2CC19d77d49016c54e28857908799e8B0dBFDc) |
 | Deployment | [`0xf5b0b42e…1089047cd1`](https://testnet.bscscan.com/tx/0xf5b0b42ea88c69d84d0652c03eb749d3f2b9ec0edeceee3005a22d1089047cd1) |
 | Settles in | [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+
+### A real run
+
+These transactions were sent through the web app on December 27, 2026. Look for the amounts: they aren't there.
+
+| Step | What happened | Transaction |
+|---|---|---|
+| 1 | Ada vouches for Bola, up to a hidden limit | [`0xdc3eb21b`](https://testnet.bscscan.com/tx/0xdc3eb21b38904fbdf81ea4de5c65176e59bfab62697c018430370e146bea993c) |
+| 2 | Bola vouches for Chidi | [`0x5b06cfc5`](https://testnet.bscscan.com/tx/0x5b06cfc5fc43d15bbd3583a3273cbe2bedac7389809d82f279afed5eff6cf904) |
+| 3 | Chidi pays Ada through Bola: accepted | [`0x58b779b4`](https://testnet.bscscan.com/tx/0x58b779b42a657be754257340d2302684f0dbfcaace1d602f6b150dd1244a1695) |
+| 4 | Bola vetoes Chidi | [`0x6ec68557`](https://testnet.bscscan.com/tx/0x6ec6855785e097706ba5037f82409fa545b8d095c0a9a67f188d1e9262e3e157) |
+| 5 | Chidi tries to pay again: declined | [`0x6751961a`](https://testnet.bscscan.com/tx/0x6751961a3a78d6434692581209d82d376ea13187dd5577a19e7aab0a07e50169) |
+| 6 | Chidi settles with Bola in confidential USDC | [`0x6e94c567`](https://testnet.bscscan.com/tx/0x6e94c56738dd75a5e10d9fa1535e5c928627b23e8894ed4b972b8f67342c3fd6) |
 
 ## Run it locally
 

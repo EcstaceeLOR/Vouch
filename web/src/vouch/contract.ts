@@ -1,8 +1,8 @@
-import { createWalletClient, custom, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
+import { createWalletClient, custom, encodeAbiParameters, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, publicClient, type Session } from '../zama/client.ts';
-import { VOUCH } from '../zama/config.ts';
-import { vouchAbi } from './abi.ts';
+import { early, earlyForToken, publicClient, retry, revealBalance, type Session } from '../zama/client.ts';
+import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
+import { cusdcAbi, usdcAbi, vouchAbi } from './abi.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
@@ -10,7 +10,7 @@ const contract = { address: VOUCH, abi: vouchAbi } as const;
 /** Anyone can vouch for anyone, so a stranger could fill up a list. Only this many are followed when finding a route. */
 const MAX_FOLLOWED = 40;
 
-export type Step = 'encrypting' | 'confirming' | 'sending';
+export type Step = 'checking' | 'encrypting' | 'confirming' | 'sending';
 
 /** Encrypted numbers are handles: nothing here is readable until the user asks to reveal it. */
 export interface Person {
@@ -121,4 +121,51 @@ export async function pay(s: Session, route: Address[], amount: bigint, onStep: 
     ...contract, functionName: 'getPayment', args: [sent.args.id], blockNumber: receipt.blockNumber,
   });
   return { hash: receipt.transactionHash, ok };
+}
+
+/** Pays a creditor in confidential USDC. The contract sends back anything above the debt. */
+export async function settle(s: Session, creditor: Address, amount: bigint, onStep: (step: Step) => void) {
+  onStep('checking');
+  await requireFeeMoney(s.address);
+  // Without enough money the token quietly sends nothing, so the transaction would work but pay no one.
+  if ((await revealBalance(s)) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
+  onStep('encrypting');
+  const { handle, proof } = await earlyForToken.take(s, amount);
+  const { request } = await publicClient.simulateContract({
+    address: CUSDC, abi: cusdcAbi, account: s.address, functionName: 'confidentialTransferAndCall',
+    args: [VOUCH, handle, proof, encodeAbiParameters([{ type: 'address' }], [creditor])],
+  });
+  await submit(s, request as Write, onStep);
+}
+
+/** Writes down what someone owes you, for example after they paid in cash. */
+export async function recordCash(s: Session, debtor: Address, amount: bigint, onStep: (step: Step) => void) {
+  onStep('encrypting');
+  await requireFeeMoney(s.address);
+  const { handle, proof } = await early.take(s, amount);
+  const { request } = await publicClient.simulateContract({
+    ...contract, account: s.address, functionName: 'forgive', args: [debtor, handle, proof],
+  });
+  await submit(s, request as Write, onStep);
+}
+
+/** Mints test USDC and makes it confidential. Picks up where it left off if a step was cancelled. */
+export async function getTestMoney(s: Session, amount: bigint, onProgress: (text: string) => void) {
+  await requireFeeMoney(s.address);
+  const [balance, allowance] = await Promise.all([
+    publicClient.readContract({ address: USDC, abi: usdcAbi, functionName: 'balanceOf', args: [s.address] }),
+    publicClient.readContract({ address: USDC, abi: usdcAbi, functionName: 'allowance', args: [s.address, CUSDC] }),
+  ]);
+  const usdc = { address: USDC, abi: usdcAbi, account: s.address } as const;
+  const steps: [string, () => Promise<{ request: unknown }>][] = [];
+  if (balance < amount) steps.push(['Get test USDC', () => publicClient.simulateContract({ ...usdc, functionName: 'mint', args: [s.address, amount] })]);
+  if (allowance < amount) steps.push(['Allow it to be converted', () => publicClient.simulateContract({ ...usdc, functionName: 'approve', args: [CUSDC, amount] })]);
+  steps.push(['Make it confidential', () => publicClient.simulateContract({ address: CUSDC, abi: cusdcAbi, account: s.address, functionName: 'wrap', args: [s.address, amount] })]);
+
+  for (const [i, [name, prepare]] of steps.entries()) {
+    const say = (step: Step) => onProgress(`Step ${i + 1} of ${steps.length}: ${name}. ${step === 'sending' ? 'Waiting for the network…' : 'Confirm in your wallet.'}`);
+    // The next network node to answer may not have seen the previous step yet.
+    const { request } = await retry(prepare, 4, 1_500);
+    await submit(s, request as Write, say);
+  }
 }
