@@ -3,8 +3,10 @@ import { Demo } from './demo/Demo.tsx';
 import { shortAddress } from './format.ts';
 import { useWallet } from './wallet/useWallet.ts';
 
-// Only people who open their account need the blockchain code.
-const Account = lazy(() => import('./Account.tsx').then((m) => ({ default: m.Account })));
+// The demo doesn't need the blockchain code, so it only loads with these pages.
+const WalletPages = lazy(() => import('./Wallet.tsx').then((m) => ({ default: m.WalletPages })));
+
+const PAGES = ['demo', 'people', 'pay', 'account'] as const;
 
 const subscribe = (cb: () => void) => {
   window.addEventListener('hashchange', cb);
@@ -13,7 +15,8 @@ const subscribe = (cb: () => void) => {
 const useHash = () => useSyncExternalStore(subscribe, () => window.location.hash);
 
 export function App() {
-  const page = useHash() === '#account' ? 'account' : 'demo';
+  const hash = useHash().slice(1);
+  const page = PAGES.find((p) => p === hash) ?? 'demo';
   const wallet = useWallet();
 
   return (
@@ -23,20 +26,19 @@ export function App() {
           Vouch
         </a>
         <nav aria-label="Main">
-          <a href="#demo" aria-current={page === 'demo' ? 'page' : undefined}>
-            Demo
-          </a>
-          <a href="#account" aria-current={page === 'account' ? 'page' : undefined}>
-            {wallet.address ? shortAddress(wallet.address) : 'Your account'}
-          </a>
+          {PAGES.map((p) => (
+            <a key={p} href={`#${p}`} aria-current={page === p ? 'page' : undefined}>
+              {p === 'account' ? (wallet.address ? shortAddress(wallet.address) : 'Account') : p[0]!.toUpperCase() + p.slice(1)}
+            </a>
+          ))}
         </nav>
       </header>
       <main>
         {page === 'demo' ? (
           <Demo />
         ) : (
-          <Suspense fallback={<p role="status">Loading your account…</p>}>
-            <Account wallet={wallet} />
+          <Suspense fallback={<p role="status">Loading…</p>}>
+            <WalletPages page={page} wallet={wallet} />
           </Suspense>
         )}
       </main>
