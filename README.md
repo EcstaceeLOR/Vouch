@@ -57,15 +57,18 @@ The contract has to compare and update secrets that belong to different people w
 
 Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof has to know every secret in it, and no one here knows both limits. Vouch does use them for one job: Zama's library attaches a proof to every encrypted amount, made in the browser, showing that the amount is valid without revealing it.
 
-## Live contract
+## Live contracts
 
-| | |
-|---|---|
-| Network | BSC testnet (chain 97) |
-| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
-| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
-| Deployment | [`0xeeb03a8c…95499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
-| Settles in | [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+On BSC testnet (chain 97), settling in [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78):
+
+| | Vouch | Repayments |
+|---|---|---|
+| What it does | Limits, debts, payments and settling | Dates, reminders and agreed repayment |
+| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [Verified on Sourcify](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| Deployment | [`0xeeb03a8c`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) | [`0xa1c57041`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
+
+`Repayments` works next to `Vouch` and can't change a debt itself. It can only send a debtor's money to `Vouch`, within what they agreed to.
 
 ### A real run
 

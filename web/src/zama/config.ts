@@ -16,7 +16,7 @@ const configuredRepayments: string | undefined = import.meta.env.VITE_REPAYMENTS
 
 /** Works next to Vouch: dates to pay by, reminders, and repayment that someone agreed to in advance. */
 export const REPAYMENTS: Address =
-  configuredRepayments && isAddress(configuredRepayments) ? configuredRepayments : '0x11a61CCfb3f78718BefF09DEA03ADFB1Ba490A78';
+  configuredRepayments && isAddress(configuredRepayments) ? configuredRepayments : '0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05';
 
 export const RPC_URL: string = import.meta.env.VITE_BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org';
 

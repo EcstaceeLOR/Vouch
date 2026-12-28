@@ -1,4 +1,5 @@
 {
   "VouchModule#Vouch": "0x3d2CC19d77d49016c54e28857908799e8B0dBFDc",
-  "VouchModule#VouchWithHistory": "0x8b4c428F742301c731155fa7f14a39fCa96C70ff"
+  "VouchModule#VouchWithHistory": "0x8b4c428F742301c731155fa7f14a39fCa96C70ff",
+  "VouchModule#Repayments": "0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05"
 }
