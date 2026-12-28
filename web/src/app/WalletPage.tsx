@@ -12,11 +12,9 @@ import { useStore } from './store.tsx';
 export function WalletPage({ wallet }: { wallet: Wallet }) {
   const { me, balance, fees, access, lock, unlock } = useStore();
   const { busy, problem, run } = useTask();
-  // Someone leaving a shared computer expects their numbers to be locked too.
   const leave = async () => {
-    await run('leave', lock);
-    wallet.disconnect();
-    go({ page: 'home' });
+    await run('leave', wallet.disconnect);
+    go({ page: 'about' });
   };
   return (
     <>
@@ -55,7 +53,7 @@ export function WalletPage({ wallet }: { wallet: Wallet }) {
         </div>
       </section>
       <p className="fine links">
-        <a href="#/about">How Vouch works</a>
+        <a href="#/">How Vouch works</a>
         <a href={`${EXPLORER}/address/${VOUCH}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         <a href="https://github.com/EcstaceeLOR/Vouch" target="_blank" rel="noreferrer">Source code</a>
       </p>

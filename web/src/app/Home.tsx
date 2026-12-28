@@ -13,14 +13,15 @@ const FAUCETS = [
 ] as const;
 
 export function Home() {
-  const { people, mine, amount, fees } = useStore();
+  const { people, mine, amount, fees, isHidden } = useStore();
   const all = people?.map((p) => standing(p, amount)) ?? null;
   const known = all?.every((s) => s.known) ?? false;
   const owed = known ? all!.reduce((sum, s) => sum + s.owesYou!, 0n) : undefined;
   const owe = known ? all!.reduce((sum, s) => sum + s.youOwe!, 0n) : undefined;
-  const setUp = people !== null && fees !== null && (people.length === 0 || fees === 0n);
+  // Without someone vouching for you, there's no way to pay anyone yet.
+  const setUp = people !== null && fees !== null && (fees === 0n || !people.some((p) => p.theyVouch));
   // People with something to settle come first.
-  const sorted = [...(people ?? [])].sort((a, b) => Number(weight(standing(b, amount)) - weight(standing(a, amount))));
+  const sorted = (people ?? []).filter((p) => !isHidden(p)).sort((a, b) => Number(weight(standing(b, amount)) - weight(standing(a, amount))));
 
   return (
     <>

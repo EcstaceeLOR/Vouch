@@ -47,12 +47,12 @@ export function useWallet() {
   // True while looking for the wallet used last time, so returning users don't see the welcome page flash.
   const [restoring, setRestoring] = useState(() => recall() !== null);
 
+  // A locked wallet shares no accounts. It stays attached, so unlocking it brings the person straight back.
   const attach = useCallback(async (option: WalletOption, ask: boolean) => {
     const accounts = await option.provider.request({ method: ask ? 'eth_requestAccounts' : 'eth_accounts' });
-    if (!accounts[0]) return;
     const chain = await option.provider.request({ method: 'eth_chainId' });
     setActive(option);
-    setAddress(getAddress(accounts[0]));
+    setAddress(accounts[0] ? getAddress(accounts[0]) : null);
     setChainId(Number(chain));
     remember(option.id);
   }, []);
@@ -75,16 +75,23 @@ export function useWallet() {
     setChainId(null);
   }, []);
 
-  /** Ends the connection in the wallet too, so connecting again asks which account to use. Not every wallet can do this. */
-  const disconnect = useCallback(() => {
+  /**
+   * Locks this person's numbers first, because someone leaving a shared computer expects that. Then it ends the connection
+   * in the wallet too, so connecting again asks which account to use. Not every wallet can do this.
+   */
+  const disconnect = useCallback(async () => {
+    if (active && address) {
+      const session = { provider: active.provider, address };
+      await import('../zama/client.ts').then((m) => m.forgetPermissions(session)).catch(() => {});
+    }
     active?.provider.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }).catch(() => {});
     forget();
-  }, [active, forget]);
+  }, [active, address, forget]);
 
   useEffect(() => {
     if (!active) return;
     const { provider } = active;
-    const onAccounts = (a: Address[]) => (a[0] ? setAddress(getAddress(a[0])) : forget());
+    const onAccounts = (a: Address[]) => setAddress(a[0] ? getAddress(a[0]) : null);
     const onChain = (id: string) => setChainId(Number(id));
     provider.on('accountsChanged', onAccounts);
     provider.on('chainChanged', onChain);
@@ -92,7 +99,7 @@ export function useWallet() {
       provider.removeListener('accountsChanged', onAccounts);
       provider.removeListener('chainChanged', onChain);
     };
-  }, [active, forget]);
+  }, [active]);
 
   const switchNetwork = useCallback(async () => {
     if (!active) return;

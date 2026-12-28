@@ -10,7 +10,7 @@ import { reveal } from '../zama/client.ts';
 import { EXPLORER, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
 import { ShareSheet } from './share.tsx';
-import { useStore } from './store.tsx';
+import { standing, useStore } from './store.tsx';
 import { useEarlyEncryption } from './useEarlyEncryption.ts';
 
 const MAX_SHOWN = 5;
@@ -24,7 +24,7 @@ interface Sent extends SentPayment {
 }
 
 export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
-  const { session, me, people, names, nameOf, rename, attempts, saveNote, refresh, unlock } = useStore();
+  const { session, me, people, amount, names, nameOf, rename, attempts, saveNote, refresh, unlock } = useStore();
   const [to, setTo] = useState<Address | null>(link.to ?? null);
   const [text, setText] = useState(link.amount ? plain(link.amount) : '');
   const [note, setNote] = useState(link.note ?? '');
@@ -58,6 +58,17 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
   const route = open.find((r) => key(r) === picked) ?? open[0];
   const units = parseUsdc(text);
   const label = (a: Address) => (names[a] || a === me ? nameOf(a) : a === link.to && link.name ? link.name : shortAddress(a));
+
+  // What paying means: no money moves, only what this person and the next one owe each other.
+  const next = people?.find((p) => p.address === route?.people[0]);
+  const credit = (next && standing(next, amount).owesYou) ?? 0n;
+  const meaning = () => {
+    const friend = label(route!.people[0]!);
+    if (!units) return `You’ll owe ${friend}, and settle up with them later.`;
+    if (credit >= units) return `It comes off what ${friend} owes you.`;
+    if (credit > 0n) return `${usdc(credit)} comes off what ${friend} owes you. You’ll owe them the other ${usdc(units - credit)}, and settle up later.`;
+    return `You’ll owe ${friend} ${usdc(units)}, and settle up with them later.`;
+  };
 
   const read = async (s: Sent, onStep: (x: Stage) => void) => {
     onStep('reading');
@@ -111,7 +122,7 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
             <Way route={sent.route} label={label} />
             <p>{first === to ? `This is now between you and ${payee}.` : `You’ll settle this with ${label(first)}, not with ${payee}.`}</p>
             <div className="stack tight">
-              <a className="button primary block" href="#/">Done</a>
+              <a className="button primary block" href="#/home">Done</a>
               <a className="button block" href={linkTo({ page: 'person', address: first })}>See what’s between you and {label(first)}</a>
             </div>
           </>
@@ -133,7 +144,17 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
     );
   }
 
-  if (!to) return <section className="flow"><h1>Who are you paying?</h1><Picker onPick={setTo} /></section>;
+  if (!to) {
+    return (
+      <section className="flow">
+        <div className="stack tight">
+          <h1>Who are you paying?</h1>
+          <p>You pay with your friends’ trust, not with money in your wallet. You’ll owe the friend who vouches for you, and settle up with them later.</p>
+        </div>
+        <Picker onPick={setTo} />
+      </section>
+    );
+  }
   const known = people?.some((p) => p.address === to);
   return (
     <section className="flow">
@@ -161,6 +182,7 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
               ) : (
                 <div className="route">
                   <Way route={route} label={label} />
+                  <p className="meaning"><strong>No money leaves your wallet now.</strong> {meaning()}</p>
                   {route.needsDebt > 0 && <p className="fine">Someone on this route hasn’t vouched for the person before them, so it only works if they already owe them.</p>}
                   {open.length > 1 && (choosing ? (
                     <fieldset>
@@ -201,14 +223,14 @@ function Way({ route, label, moving }: { route: Route; label: (a: Address) => st
 }
 
 function Picker({ onPick }: { onPick: (a: Address) => void }) {
-  const { me, people, nameOf, names } = useStore();
+  const { me, people, nameOf, names, isHidden } = useStore();
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const typed = text.trim();
   const shown = useMemo(() => {
     const q = typed.toLowerCase();
-    return (people ?? []).filter((p) => !q || nameOf(p.address).toLowerCase().includes(q) || p.address.toLowerCase().includes(q));
-  }, [people, typed, nameOf]);
+    return (people ?? []).filter((p) => (q ? nameOf(p.address).toLowerCase().includes(q) || p.address.toLowerCase().includes(q) : !isHidden(p)));
+  }, [people, typed, nameOf, isHidden]);
   const next = (e: FormEvent) => {
     e.preventDefault();
     if (!isAddress(typed)) return shown.length === 1 && typed ? onPick(shown[0]!.address) : setProblem('Pick someone below, or paste a full wallet address. It starts with 0x and has 42 characters.');
@@ -222,7 +244,7 @@ function Picker({ onPick }: { onPick: (a: Address) => void }) {
       {shown.length > 0 && (
         <ul className="rows">
           {shown.slice(0, 8).map((p) => (
-            <li key={p.address}><button type="button" className="row" onClick={() => onPick(p.address)}><Avatar address={p.address} name={names[p.address]} /><span className="row-main"><strong>{nameOf(p.address)}</strong><small>{shortAddress(p.address)}</small></span></button></li>
+            <li key={p.address}><button type="button" className="row" onClick={() => onPick(p.address)}><Avatar address={p.address} name={names[p.address]} /><span className="row-main"><strong>{nameOf(p.address)}</strong>{names[p.address] && <small>{shortAddress(p.address)}</small>}</span></button></li>
           ))}
         </ul>
       )}
