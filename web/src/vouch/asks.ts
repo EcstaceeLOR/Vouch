@@ -9,6 +9,26 @@ export interface Ask {
   remindedAt: number;
 }
 
+/** What a debtor agreed one creditor may collect after a date. */
+export interface Agreement {
+  /** Encrypted: the most that may still be collected. */
+  most: Hex;
+  /** Encrypted: the date as it was when they agreed. */
+  payBy: Hex;
+  /** Unix seconds, or 0 if there's no agreement. */
+  agreedAt: number;
+  /** False once it has ended, for example because that debt was paid and there's a new one. */
+  active: boolean;
+}
+
+/** An agreement that still holds, with its numbers opened. */
+export interface LiveAgreement {
+  /** The day it waits for: the later of the date they agreed to and the date asked for now. */
+  day: number;
+  /** How much of today's debt may be collected. */
+  most: bigint;
+}
+
 /** The part of an ask that still matters. */
 export interface LiveAsk {
   /** Undefined while it's covered, null when there's no date. */
@@ -42,6 +62,15 @@ export function happened(at: number, now = today()): string {
 export const isLate = (day: number, now = today()) => day < now;
 /** “due January 10”, or “overdue since January 10”. */
 export const describeDue = (day: number, now = today()) => `${isLate(day, now) ? 'overdue since' : 'due'} ${nameDay(day, now)}`;
+
+/** When a day has ended everywhere on Earth, in Unix seconds. The contract waits until then before anything is collected. */
+export const dayIsOver = (day: number) => (day + 1) * 86_400 + 43_200;
+export const canCollect = (day: number, now = Date.now() / 1000) => now >= dayIsOver(day);
+/** That moment on this person's clock, such as “January 11 at 1:00 PM”. */
+export const opensAt = (day: number) => {
+  const at = new Date(dayIsOver(day) * 1000);
+  return `${nameDay(today(at))} at ${at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`;
+};
 
 /** Seconds until the same person can be reminded again. The contract allows one a day. */
 export const waitToRemind = (remindedAt: number, now = Date.now() / 1000) => Math.max(0, remindedAt + REMIND_EVERY - now);

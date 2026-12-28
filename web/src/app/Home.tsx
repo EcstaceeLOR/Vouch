@@ -3,7 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { usdc } from '../format.ts';
 import { linkTo } from '../router.ts';
 import { Avatar, CopyButton, Money } from '../ui/kit.tsx';
-import { happened, isLate, nameDay } from '../vouch/asks.ts';
+import { canCollect, happened, isLate, nameDay } from '../vouch/asks.ts';
 import { byDay, EntryRow, PersonRow, RowsLoading } from './bits.tsx';
 import { ShareSheet } from './share.tsx';
 import { standing, useStore } from './store.tsx';
@@ -41,6 +41,7 @@ export function Home() {
       </section>
 
       {setUp && <Setup />}
+      <Ready />
       <Asked />
 
       <div className="columns">
@@ -62,9 +63,30 @@ export function Home() {
 
 const weight = (s: ReturnType<typeof standing>) => (s.owesYou ?? 0n) + (s.youOwe ?? 0n);
 
+/** Debts that people agreed you can collect, now that the date has passed. */
+function Ready() {
+  const { people, nameOf, names, theyAgreed } = useStore();
+  const ready = (people ?? []).map((p) => ({ address: p.address, agreement: theyAgreed(p) })).filter((p) => p.agreement && canCollect(p.agreement.day));
+  if (!ready.length) return null;
+  return (
+    <section className="asked">
+      <h2>Ready to collect</h2>
+      <ul className="rows">
+        {ready.map(({ address, agreement }) => (
+          <li key={address} className="row">
+            <Avatar address={address} name={names[address]} />
+            <span className="row-main"><strong>{usdc(agreement!.most)} from {nameOf(address)}</strong><small>They agreed you can collect it</small></span>
+            <a className="button primary" href={linkTo({ page: 'person', address })}>Collect</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** What other people are waiting for you to pay. The most urgent comes first. */
 function Asked() {
-  const { people, amount, nameOf, names, theyAsked } = useStore();
+  const { people, amount, nameOf, names, theyAsked, youAgreed } = useStore();
   const waiting = (people ?? []).map((p) => ({ ...p, ...theyAsked(p) })).filter((p) => p.day || p.remindedAt)
     .sort((a, b) => (a.day || Infinity) - (b.day || Infinity));
   if (!waiting.length) return null;
@@ -77,7 +99,7 @@ function Asked() {
             <Avatar address={p.address} name={names[p.address]} />
             <span className="row-main">
               <strong>{p.day ? <>{nameOf(p.address)} asked to be paid by <span className={isLate(p.day) ? 'late' : ''}>{nameDay(p.day)}</span></> : `${nameOf(p.address)} would like to be paid`}</strong>
-              <small>You owe {usdc(amount(p.youOwe)!)}{p.remindedAt && ` · Reminded you ${happened(p.remindedAt)}`}</small>
+              <small>You owe {usdc(amount(p.youOwe)!)}{p.remindedAt && ` · Reminded you ${happened(p.remindedAt)}`}{youAgreed(p) && ' · You agreed they can collect it'}</small>
             </span>
             <a className="button primary" href={linkTo({ page: 'person', address: p.address })}>Settle up</a>
           </li>
