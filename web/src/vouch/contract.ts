@@ -128,7 +128,7 @@ export async function readRoutes(from: Address, to: Address): Promise<Route[]> {
 
 /** Checks a transaction before the wallet opens. Nothing is sent, so it's safe to ask again when the network stumbles. */
 const simulate = ((request: Parameters<typeof publicClient.simulateContract>[0]) =>
-  retry(() => publicClient.simulateContract(request), 3, 1_500, networkTrouble)) as typeof publicClient.simulateContract;
+  retry(() => publicClient.simulateContract(request), 3, 1_500, networkTrouble)) as unknown as typeof publicClient.simulateContract;
 
 type Write = Parameters<ReturnType<typeof walletFor>['writeContract']>[0];
 const walletFor = (s: Session) => createWalletClient({ account: s.address, chain: bscTestnet, transport: custom(s.provider) });
