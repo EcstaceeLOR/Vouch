@@ -32,5 +32,6 @@ export const usdcAbi = parseAbi([
 /** Confidential USDC, following ERC-7984. */
 export const cusdcAbi = parseAbi([
   'function wrap(address to, uint256 amount)',
+  'function confidentialBalanceOf(address account) view returns (bytes32)',
   'function confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes proof, bytes data) returns (bytes32)',
 ]);

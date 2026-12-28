@@ -1,6 +1,6 @@
 import { createWalletClient, custom, encodeAbiParameters, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, earlyForToken, publicClient, retry, revealBalance, type Session } from '../zama/client.ts';
+import { early, earlyForToken, publicClient, retry, reveal, type Session } from '../zama/client.ts';
 import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
 import { cusdcAbi, usdcAbi, vouchAbi } from './abi.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
@@ -40,6 +40,13 @@ export async function readPeople(me: Address): Promise<Person[]> {
     }),
   );
 }
+
+/** The encrypted balance of confidential USDC. */
+export const readBalance = (me: Address) =>
+  publicClient.readContract({ address: CUSDC, abi: cusdcAbi, functionName: 'confidentialBalanceOf', args: [me] });
+
+/** A value nobody has ever set. There is nothing to decrypt, and it counts as zero. */
+export const isZero = (handle: Hex) => /^0x0*$/.test(handle);
 
 export interface Payment {
   id: number;
@@ -124,6 +131,7 @@ export async function setLimit(s: Session, friend: Address, limit: bigint, onSte
 }
 
 export interface SentPayment {
+  id: number;
   hash: Hex;
   /** Encrypted yes or no. Only the payer and the payee can read it. */
   ok: Hex;
@@ -143,7 +151,7 @@ export async function pay(s: Session, route: Address[], amount: bigint, onStep: 
   const { ok } = await publicClient.readContract({
     ...contract, functionName: 'getPayment', args: [sent.args.id], blockNumber: receipt.blockNumber,
   });
-  return { hash: receipt.transactionHash, ok };
+  return { id: Number(sent.args.id), hash: receipt.transactionHash, ok };
 }
 
 /** Pays a creditor in confidential USDC. The contract sends back anything above the debt. */
@@ -151,7 +159,9 @@ export async function settle(s: Session, creditor: Address, amount: bigint, onSt
   onStep('checking');
   await requireFeeMoney(s.address);
   // Without enough money the token quietly sends nothing, so the transaction would work but pay no one.
-  if ((await revealBalance(s)) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
+  const held = await readBalance(s.address);
+  const balance = isZero(held) ? 0n : (await reveal(s, [{ handle: held, contract: CUSDC }], 6))[held];
+  if ((balance as bigint) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
   onStep('encrypting');
   const { handle, proof } = await earlyForToken.take(s, amount);
   const { request } = await publicClient.simulateContract({
