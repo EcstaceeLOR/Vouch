@@ -14,6 +14,8 @@ export interface Entry {
   amount: Hex;
   /** Whether a payment went through. Not used by the other kinds. */
   ok: Hex;
+  /** Set on a settlement that the creditor collected, because the debtor had agreed to it. */
+  collected?: boolean;
 }
 
 type NameOf = (a: Address) => string;
@@ -29,9 +31,14 @@ export function concerns(e: Entry, me: Address, other: Address): boolean {
   return Math.abs(i - j) === 1 || Math.abs(i - j) === e.people.length - 1;
 }
 
-/** `ok` is undefined until it has been decrypted. Nothing says “paid” before that, so an attempt never looks like a payment. */
+/** `ok` says whether a payment went through, or whether a creditor collected anything. It is undefined until it has been decrypted. Nothing says “paid” before that, so an attempt never looks like a payment. */
 export function describe(e: Entry, me: Address, nameOf: NameOf, ok?: boolean): { title: string; detail: string } {
   const [from, to] = [e.people[0]!, e.people.at(-1)!];
+  if (e.collected) {
+    const [who, whom] = from === me ? [nameOf(to), 'you'] : ['You', nameOf(from)];
+    const title = ok === undefined ? `Collection ${from === me ? `by ${who}` : `from ${whom}`}` : `${who} ${ok ? 'collected' : 'tried to collect'} from ${whom}`;
+    return { title, detail: from === me ? 'As you agreed' : 'As they agreed' };
+  }
   if (e.kind === 'settlement') {
     return { title: from === me ? `You settled with ${nameOf(to)}` : `${nameOf(from)} settled with you`, detail: 'In confidential USDC' };
   }
@@ -54,6 +61,7 @@ export function describe(e: Entry, me: Address, nameOf: NameOf, ok?: boolean): {
 export function describePublic(e: Entry, nameOf: NameOf): { title: string; detail: string } {
   const inside = (a: Address) => (nameOf(a) === 'You' ? 'you' : nameOf(a));
   const [from, to] = [nameOf(e.people[0]!), inside(e.people.at(-1)!)];
+  if (e.collected) return { title: `Collection by ${to} from ${inside(e.people[0]!)}`, detail: 'By agreement' };
   if (e.kind === 'settlement') return { title: `${from} settled with ${to}`, detail: 'In confidential USDC' };
   if (e.kind === 'cash') return { title: `${from} paid ${to} another way`, detail: `Recorded by ${to}` };
   const middle = e.people.slice(1, -1);
@@ -67,14 +75,16 @@ export function describePublic(e: Entry, nameOf: NameOf): { title: string; detai
 export function news(e: Entry, me: Address, nameOf: NameOf, locked: boolean, amount?: bigint, ok?: boolean): string | null | undefined {
   const [from, to] = [e.people[0]!, e.people.at(-1)!];
   // The person who did it was already told.
-  if (me === (e.kind === 'cash' ? to : from)) return null;
+  if (me === (e.kind === 'cash' || e.collected ? to : from)) return null;
   if (locked) {
+    if (e.collected) return `${nameOf(to)} tried to collect from you. Unlock your numbers to see how much.`;
     if (isBetween(e, me)) return null;
     if (e.kind === 'payment') return `${nameOf(from)} sent you a payment. Unlock your numbers to see if it was accepted.`;
     return e.kind === 'cash' ? `${nameOf(to)} lowered what you owe them` : `${nameOf(from)} settled with you. Unlock your numbers to see how much.`;
   }
   if (amount === undefined || (e.kind === 'payment' && ok === undefined)) return undefined;
   if (!amount) return null;
+  if (e.collected) return `${nameOf(to)} collected ${usdc(amount)} from you, as you agreed`;
   if (e.kind === 'settlement') return `${nameOf(from)} settled ${usdc(amount)} with you`;
   if (e.kind === 'cash') return `${nameOf(to)} took ${usdc(amount)} off what you owe them`;
   return isBetween(e, me) ? `${nameOf(from)} paid ${nameOf(to)} ${usdc(amount)} through you` : `${nameOf(from)} paid you ${usdc(amount)}`;

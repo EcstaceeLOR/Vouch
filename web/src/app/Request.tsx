@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { parseUsdc, usdc } from '../format.ts';
+import { linkTo } from '../router.ts';
 import { AmountInput, Problem, Spinner } from '../ui/kit.tsx';
 import { ShareLink, YourName } from './share.tsx';
 import { useStore } from './store.tsx';
@@ -14,7 +15,7 @@ interface Asked {
 
 /** Makes a payment link, then waits for the money. A seller can leave this open and see it turn to “Paid”. */
 export function Request() {
-  const { me, mine, names, nameOf, amount, answer, access, saveNote } = useStore();
+  const { me, people, mine, names, nameOf, amount, answer, access, saveNote } = useStore();
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -29,14 +30,18 @@ export function Request() {
   useEffect(() => { if (paid && asked?.note) saveNote(paid.id, asked.note); }, [paid?.id]);
 
   if (paid && asked) {
+    // The person before you on the route is the one who pays you back, and that's often a friend of the buyer.
+    const next = people?.find((p) => p.address === paid.people.at(-2) && (amount(p.owesYou) ?? 0n) > 0n);
     return (
       <section className="flow result" aria-live="polite">
         <span className="seal yes"><Check aria-hidden="true" /></span>
         <h1>{nameOf(paid.people[0]!)} paid you</h1>
         <p className="figure">{usdc(asked.amount)}</p>
         {asked.note && <p>For {asked.note}</p>}
+        {next && <p>{nameOf(next.address)} owes you this now, and will settle up with you.</p>}
         <div className="stack tight">
           <a className="button primary block" href="#/home">Done</a>
+          {next && <a className="button block" href={linkTo({ page: 'person', address: next.address })}>Choose when {nameOf(next.address)} pays you</a>}
           <button type="button" className="block" onClick={() => { setAsked(null); setText(''); setNote(''); }}>New request</button>
         </div>
       </section>

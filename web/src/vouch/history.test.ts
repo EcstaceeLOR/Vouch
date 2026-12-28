@@ -66,3 +66,16 @@ test('while locked, gives no amounts and never claims a payment worked', () => {
   assert.match(say(entry('settlement', bola, me))!, /Unlock/);
   assert.equal(say(entry('payment', bola, me, ada)), null);
 });
+
+test('says who collected, and only once it is certain', () => {
+  const mine = { ...entry('settlement', me, ada), collected: true };
+  const theirs = { ...entry('settlement', ada, me), collected: true };
+  assert.deepEqual([title(mine), title(mine, true), title(mine, false)], ['Collection by Ada', 'Ada collected from you', 'Ada tried to collect from you']);
+  assert.deepEqual([title(theirs), title(theirs, true), title(theirs, false)], ['Collection from Ada', 'You collected from Ada', 'You tried to collect from Ada']);
+  assert.equal(describePublic(theirs, nameOf).title, 'Collection by you from Ada');
+  // Here the debtor is the one who needs to hear about it.
+  assert.equal(news(mine, me, nameOf, false, 5_000_000n), 'Ada collected $5.00 from you, as you agreed');
+  assert.equal(news(mine, me, nameOf, false, 0n), null);
+  assert.match(news(mine, me, nameOf, true)!, /Unlock/);
+  assert.equal(news(theirs, me, nameOf, false, 5_000_000n), null);
+});
