@@ -2,7 +2,7 @@ import { createWalletClient, custom, encodeAbiParameters, parseAbi, parseEventLo
 import { bscTestnet } from 'viem/chains';
 import { early, earlyForRepayments, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
 import { CUSDC, REPAYMENTS, USDC, VOUCH } from '../zama/config.ts';
-import { retry } from '../zama/retry.ts';
+import { networkTrouble, retry } from '../zama/retry.ts';
 import { cusdcAbi, repaymentsAbi, usdcAbi, vouchAbi } from './abi.ts';
 import type { Agreement, Ask } from './asks.ts';
 import type { Entry } from './history.ts';
@@ -126,6 +126,10 @@ export async function readRoutes(from: Address, to: Address): Promise<Route[]> {
   return findRoutes(from, to, vouches);
 }
 
+/** Checks a transaction before the wallet opens. Nothing is sent, so it's safe to ask again when the network stumbles. */
+const simulate = ((request: Parameters<typeof publicClient.simulateContract>[0]) =>
+  retry(() => publicClient.simulateContract(request), 3, 1_500, networkTrouble)) as typeof publicClient.simulateContract;
+
 type Write = Parameters<ReturnType<typeof walletFor>['writeContract']>[0];
 const walletFor = (s: Session) => createWalletClient({ account: s.address, chain: bscTestnet, transport: custom(s.provider) });
 
@@ -165,7 +169,7 @@ export async function setLimit(s: Session, friend: Address, limit: bigint, onSte
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await early.take(s, limit);
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...contract, account: s.address, functionName: 'vouch', args: [friend, handle, proof],
   });
   await submit(s, request as Write, onStep);
@@ -184,7 +188,7 @@ export async function pay(s: Session, route: Address[], amount: bigint, onStep: 
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await early.take(s, amount);
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...contract, account: s.address, functionName: 'pay', args: [route, handle, proof],
   });
   const receipt = await submit(s, request as Write, onStep);
@@ -206,7 +210,7 @@ export async function settle(s: Session, creditor: Address, amount: bigint, onSt
   if ((balance as bigint) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
   onStep('encrypting');
   const { handle, proof } = await earlyForToken.take(s, amount);
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     address: CUSDC, abi: cusdcAbi, account: s.address, functionName: 'confidentialTransferAndCall',
     args: [VOUCH, handle, proof, encodeAbiParameters([{ type: 'address' }], [creditor])],
   });
@@ -218,7 +222,7 @@ export async function recordCash(s: Session, debtor: Address, amount: bigint, on
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await early.take(s, amount);
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...contract, account: s.address, functionName: 'forgive', args: [debtor, handle, proof],
   });
   await submit(s, request as Write, onStep);
@@ -229,7 +233,7 @@ export async function setDate(s: Session, debtor: Address, day: number, onStep: 
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await earlyForRepayments.take(s, BigInt(day));
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...repayments, account: s.address, functionName: 'setDate', args: [debtor, handle, proof],
   });
   await submit(s, request as Write, onStep);
@@ -239,7 +243,7 @@ export async function setDate(s: Session, debtor: Address, day: number, onStep: 
 export async function remind(s: Session, debtor: Address, onStep: (step: Step) => void) {
   onStep('confirming');
   await requireFeeMoney(s.address);
-  const { request } = await publicClient.simulateContract({ ...repayments, account: s.address, functionName: 'remind', args: [debtor] });
+  const { request } = await simulate({ ...repayments, account: s.address, functionName: 'remind', args: [debtor] });
   await submit(s, request as Write, onStep);
 }
 
@@ -257,12 +261,12 @@ export async function agree(s: Session, creditor: Address, payBy: Hex, most: big
   const { handle, proof } = await earlyForRepayments.take(s, most);
   if (!(await publicClient.readContract({ ...token, functionName: 'isOperator', args: [s.address, REPAYMENTS] }))) {
     onStep('allowing');
-    const { request } = await publicClient.simulateContract({
+    const { request } = await simulate({
       ...token, account: s.address, functionName: 'setOperator', args: [REPAYMENTS, Math.floor(Date.now() / 1000) + PERMISSION],
     });
     await submit(s, request as Write, () => {});
   }
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...repayments, account: s.address, functionName: 'agree', args: [creditor, payBy, handle, proof],
   });
   await submit(s, request as Write, onStep);
@@ -272,7 +276,7 @@ export async function agree(s: Session, creditor: Address, payBy: Hex, most: big
 export async function stopAgreement(s: Session, creditor: Address, onStep: (step: Step) => void) {
   onStep('confirming');
   await requireFeeMoney(s.address);
-  const { request } = await publicClient.simulateContract({ ...repayments, account: s.address, functionName: 'stop', args: [creditor] });
+  const { request } = await simulate({ ...repayments, account: s.address, functionName: 'stop', args: [creditor] });
   await submit(s, request as Write, onStep);
 }
 
@@ -281,7 +285,7 @@ export async function collect(s: Session, debtor: Address, amount: bigint, onSte
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await earlyForRepayments.take(s, amount);
-  const { request } = await publicClient.simulateContract({
+  const { request } = await simulate({
     ...repayments, account: s.address, functionName: 'collect', args: [debtor, handle, proof],
   });
   const receipt = await submit(s, request as Write, onStep);
