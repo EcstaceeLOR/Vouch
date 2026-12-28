@@ -8,19 +8,19 @@ import { useStore } from './store.tsx';
 interface Asked {
   amount: bigint;
   note: string;
-  /** Payments up to this one were already there when the request was made. */
+  /** Anything up to this entry was already there when the request was made. */
   after: number;
 }
 
 /** Makes a payment link, then waits for the money. A seller can leave this open and see it turn to “Paid”. */
 export function Request() {
-  const { me, mine, payments, names, nameOf, amount, answer, access, saveNote } = useStore();
+  const { me, mine, names, nameOf, amount, answer, access, saveNote } = useStore();
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
 
-  const since = asked ? (mine ?? []).filter((p) => p.payee === me && p.id > asked.after) : [];
+  const since = asked ? (mine ?? []).filter((e) => e.kind === 'payment' && e.people.at(-1) === me && e.id > asked.after) : [];
   const paid = since.find((p) => answer(p.ok) && amount(p.amount) === asked?.amount);
   const declined = since.some((p) => answer(p.ok) === false);
   const other = since.find((p) => answer(p.ok) && amount(p.amount) !== undefined && amount(p.amount) !== asked?.amount);
@@ -32,7 +32,7 @@ export function Request() {
     return (
       <section className="flow result" aria-live="polite">
         <span className="seal yes"><Check aria-hidden="true" /></span>
-        <h1>{nameOf(paid.payer)} paid you</h1>
+        <h1>{nameOf(paid.people[0]!)} paid you</h1>
         <p className="figure">{usdc(asked.amount)}</p>
         {asked.note && <p>For {asked.note}</p>}
         <div className="stack tight">
@@ -49,7 +49,7 @@ export function Request() {
         {asked.note && <p>For {asked.note}</p>}
         <ShareLink route={{ page: 'pay', to: me, amount: asked.amount, note: asked.note || undefined, name: names[me] }} message={`Pay me ${usdc(asked.amount)} on Vouch`} label={`Code for a link to pay you ${usdc(asked.amount)}`} />
         {declined && <p className="problem" role="status">A payment was tried and declined. Wait for one that goes through before you hand anything over.</p>}
-        {other && <p className="notice" role="status">{nameOf(other.payer)} paid you {usdc(amount(other.amount)!)}, not {usdc(asked.amount)}.</p>}
+        {other && <p className="notice" role="status">{nameOf(other.people[0]!)} paid you {usdc(amount(other.amount)!)}, not {usdc(asked.amount)}.</p>}
         <p className="finding" role="status">{access === 'locked' ? 'Unlock your numbers above to see when you’ve been paid.' : <><Spinner /> Waiting for the payment. This page updates by itself.</>}</p>
         <button type="button" className="quiet block" onClick={() => setAsked(null)}>Change the request</button>
       </section>
@@ -60,7 +60,7 @@ export function Request() {
     const units = parseUsdc(text);
     if (!units) return setProblem('Enter an amount above $0, such as 40 or 40.50.');
     setProblem(null);
-    setAsked({ amount: units, note: note.trim(), after: payments?.[0]?.id ?? -1 });
+    setAsked({ amount: units, note: note.trim(), after: mine?.[0]?.id ?? -1 });
   };
   return (
     <section className="flow">
@@ -71,7 +71,7 @@ export function Request() {
         <YourName />
         <p className="fine">Anyone with the link can read these details, so only send it to the person paying you.</p>
         <Problem text={problem} />
-        <button className="primary block" disabled={payments === null}>Create link</button>
+        <button className="primary block" disabled={mine === null}>Create link</button>
       </form>
     </section>
   );

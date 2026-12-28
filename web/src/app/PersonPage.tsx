@@ -5,9 +5,10 @@ import { parseUsdc, plain, shortAddress, usdc } from '../format.ts';
 import { linkTo, shareable } from '../router.ts';
 import { AmountInput, Avatar, CopyButton, Cover, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
 import { recordCash, setLimit, settle, type Person } from '../vouch/contract.ts';
+import { concerns } from '../vouch/history.ts';
 import { early, earlyForToken } from '../zama/client.ts';
 import { AddMoney } from './AddMoney.tsx';
-import { byDay, Gauge, PaymentRow, RowsLoading } from './bits.tsx';
+import { byDay, EntryRow, Gauge, RowsLoading } from './bits.tsx';
 import { matters, standing, useStore } from './store.tsx';
 import { useEarlyEncryption } from './useEarlyEncryption.ts';
 
@@ -34,7 +35,7 @@ export function PersonPage({ address }: { address: Address }) {
   }
 
   const s = standing(person, amount);
-  const between = mine?.filter((p) => p.payer === address || p.payee === address) ?? [];
+  const between = mine?.filter((e) => concerns(e, session.address, address)) ?? [];
   const vouching = person.youVouch && s.limit !== 0n;
   const close = () => setOpen(null);
 
@@ -106,8 +107,8 @@ export function PersonPage({ address }: { address: Address }) {
 
       {between.length > 0 && (
         <section>
-          <header className="head"><h2>Payments between you</h2></header>
-          {byDay(between).map(([day, list]) => <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((p) => <PaymentRow key={p.id} payment={p} />)}</ul></div>)}
+          <header className="head"><h2>What happened between you</h2></header>
+          {byDay(between).map(([day, list]) => <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((e) => <EntryRow key={e.id} entry={e} />)}</ul></div>)}
         </section>
       )}
 
