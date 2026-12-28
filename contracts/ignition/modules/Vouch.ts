@@ -9,5 +9,5 @@ export default buildModule('VouchModule', (m) => {
   // A changed contract needs a new id here. The old one stays in the deployment record.
   const vouch = m.contract('Vouch', [token, maxAttempts], { id: 'VouchWithHistory' });
   // Works next to Vouch, so deploying it again never touches anyone's vouches or debts.
-  return { vouch, reminders: m.contract('Reminders', [vouch]) };
+  return { vouch, repayments: m.contract('Repayments', [vouch]) };
 });
