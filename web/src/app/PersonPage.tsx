@@ -1,21 +1,25 @@
-import { ArrowUpRight, Pencil } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, Bell, CalendarDays, Pencil } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Address } from 'viem';
 import { parseUsdc, plain, shortAddress, usdc } from '../format.ts';
 import { linkTo, shareable } from '../router.ts';
 import { AmountInput, Avatar, CopyButton, Cover, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
+import { canCollect, describeDue, happened, isLate, nameDay, opensAt, type LiveAgreement } from '../vouch/asks.ts';
 import { recordCash, setLimit, settle, type Person } from '../vouch/contract.ts';
 import { concerns } from '../vouch/history.ts';
 import { early, earlyForToken } from '../zama/client.ts';
 import { AddMoney } from './AddMoney.tsx';
+import { DateSheet, RemindSheet } from './AskSheets.tsx';
+import { AgreeSheet, CollectSheet, StopAgreementSheet, type Terms } from './CollectSheets.tsx';
 import { byDay, EntryRow, Gauge, RowsLoading } from './bits.tsx';
 import { matters, standing, useStore } from './store.tsx';
 import { useEarlyEncryption } from './useEarlyEncryption.ts';
 
-type Open = 'limit' | 'stop' | 'settle' | 'cash' | 'name' | null;
+/** The last two keep what they were opened with. The live numbers are covered for a moment whenever they change. */
+type Open = 'limit' | 'stop' | 'settle' | 'cash' | 'name' | 'date' | 'remind' | 'stopAgreement' | { agree: Terms } | { collect: LiveAgreement } | null;
 
 export function PersonPage({ address }: { address: Address }) {
-  const { session, people, mine, amount, nameOf, names, access, isHidden, hide } = useStore();
+  const { session, people, mine, amount, nameOf, names, access, isHidden, hide, theyAsked, youAsked, theyAgreed, youAgreed } = useStore();
   const [open, setOpen] = useState<Open>(null);
   const person = people?.find((p) => p.address === address);
   const name = nameOf(address);
@@ -38,6 +42,11 @@ export function PersonPage({ address }: { address: Address }) {
   const between = mine?.filter((e) => concerns(e, session.address, address)) ?? [];
   const vouching = person.youVouch && s.limit !== 0n;
   const close = () => setOpen(null);
+  const mineToAsk = youAsked(person);
+  const theirs = theyAsked(person);
+  const toCollect = theyAgreed(person);
+  const allowed = youAgreed(person);
+  const ready = Boolean(toCollect && canCollect(toCollect.day));
 
   return (
     <>
@@ -59,8 +68,17 @@ export function PersonPage({ address }: { address: Address }) {
             <>
               <h2>{name} owes you</h2>
               <p className="figure in">{usdc(s.owesYou!)}</p>
+              {(mineToAsk.day || mineToAsk.remindedAt) && (
+                <p>
+                  {mineToAsk.day && <span className={isLate(mineToAsk.day) ? 'late' : ''}>{sentence(describeDue(mineToAsk.day))}. </span>}
+                  {mineToAsk.remindedAt && `You reminded them ${happened(mineToAsk.remindedAt)}.`}
+                </p>
+              )}
+              {toCollect && <p>{name} agreed that you can collect {usdc(toCollect.most)}{ready ? '.' : ` from ${opensAt(toCollect.day)}.`}</p>}
               <div className="inline">
-                <CopyButton text={shareable({ page: 'person', address: session.address })} label="Copy a reminder link" />
+                {ready && <button type="button" className="primary" onClick={() => setOpen({ collect: toCollect! })}><ArrowDownLeft aria-hidden="true" /> Collect</button>}
+                <button type="button" className={ready ? '' : 'primary'} onClick={() => setOpen('remind')}><Bell aria-hidden="true" /> Remind</button>
+                <button type="button" disabled={mineToAsk.day === undefined} onClick={() => setOpen('date')}><CalendarDays aria-hidden="true" /> {mineToAsk.day ? 'Change date' : 'Set a date'}</button>
                 <button type="button" onClick={() => setOpen('cash')}>They paid me another way</button>
               </div>
             </>
@@ -68,7 +86,18 @@ export function PersonPage({ address }: { address: Address }) {
             <>
               <h2>You owe {name}</h2>
               <p className="figure out">{usdc(s.youOwe!)}</p>
-              <button type="button" className="primary" onClick={() => setOpen('settle')}>Settle up</button>
+              {(theirs.day || theirs.remindedAt) && (
+                <p>
+                  {theirs.day && <>{name} asked to be paid by <strong className={isLate(theirs.day) ? 'late' : ''}>{nameDay(theirs.day)}</strong>. </>}
+                  {theirs.remindedAt && `${theirs.day ? 'They' : name} reminded you ${happened(theirs.remindedAt)}.`}
+                </p>
+              )}
+              {allowed && <p>You agreed that {name} can collect {usdc(allowed.most)}{canCollect(allowed.day) ? ' now' : ` from ${opensAt(allowed.day)}`}, so keep enough confidential USDC.</p>}
+              <div className="inline">
+                <button type="button" className="primary" onClick={() => setOpen('settle')}>Settle up</button>
+                {allowed ? <button type="button" onClick={() => setOpen('stopAgreement')}>Stop them collecting</button>
+                  : allowed === null && theirs.day && <button type="button" onClick={() => setOpen({ agree: { debt: s.youOwe!, day: theirs.day!, payBy: person.theyAsked.payBy } })}>Let them collect it</button>}
+              </div>
             </>
           ) : <><h2>Between you</h2><p className="figure">Settled up</p></>}
       </section>
@@ -123,10 +152,17 @@ export function PersonPage({ address }: { address: Address }) {
       {open === 'stop' && <StopSheet address={address} name={name} debt={s.owesYou} onClose={close} />}
       {open === 'settle' && <SettleSheet address={address} name={name} debt={s.youOwe!} onClose={close} />}
       {open === 'cash' && <CashSheet address={address} name={name} debt={s.owesYou!} onClose={close} />}
+      {open === 'date' && <DateSheet person={person} name={name} day={mineToAsk.day ?? null} agreed={Boolean(toCollect)} onClose={close} />}
+      {open === 'stopAgreement' && <StopAgreementSheet address={address} name={name} onClose={close} />}
+      {open !== null && typeof open === 'object' && ('agree' in open ? <AgreeSheet address={address} name={name} terms={open.agree} onClose={close} />
+        : <CollectSheet address={address} name={name} agreement={open.collect} onClose={close} />)}
+      {open === 'remind' && <RemindSheet person={person} name={name} named={Boolean(names[address])} owed={s.owesYou!} day={mineToAsk.day ?? null} onClose={close} />}
       {open === 'name' && <NameSheet address={address} onClose={close} />}
     </>
   );
 }
+
+const sentence = (text: string) => text[0]!.toUpperCase() + text.slice(1);
 
 const WRITE: Stage[] = ['encrypting', 'confirming', 'sending'];
 const BAD_AMOUNT = 'Enter an amount above $0, such as 40 or 40.50.';

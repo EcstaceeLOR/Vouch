@@ -39,13 +39,14 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 | A debt | Only the debtor and the creditor |
 | A payment's amount and result | The payer, the payee and the people it passed through |
 | How much was settled | The debtor and the creditor |
-| Addresses, who vouched for whom, routes, who settled with whom, and timing | Everyone |
+| The date a debt should be paid by, and the most a creditor may collect | The debtor and the creditor |
+| Addresses, who vouched for whom, routes, who settled with, reminded, agreed with or collected from whom, and timing | Everyone |
 
 ### Known limits
 
 - People in the middle of a route can see the amount that passed through them. They would learn it anyway, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
-- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
+- Vouch can't force anyone to repay. A pay-by date is a request, and nothing is taken unless the debtor agreed in advance to let the creditor collect. Even then they can stop it, or not have the money. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
 - The code has not been audited. Use test tokens only.
 
 The [privacy and threat model](docs/PRIVACY.md) covers what can still be worked out, who you have to trust, and a privacy bug our tests caught.
@@ -56,15 +57,18 @@ The contract has to compare and update secrets that belong to different people w
 
 Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof has to know every secret in it, and no one here knows both limits. Vouch does use them for one job: Zama's library attaches a proof to every encrypted amount, made in the browser, showing that the amount is valid without revealing it.
 
-## Live contract
+## Live contracts
 
-| | |
-|---|---|
-| Network | BSC testnet (chain 97) |
-| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
-| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
-| Deployment | [`0xeeb03a8c…95499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
-| Settles in | [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
+On BSC testnet (chain 97), settling in [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78):
+
+| | Vouch | Repayments |
+|---|---|---|
+| What it does | Limits, debts, payments and settling | Dates, reminders and agreed repayment |
+| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [Verified on Sourcify](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| Deployment | [`0xeeb03a8c`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) | [`0xa1c57041`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
+
+`Repayments` works next to `Vouch` and can't change a debt itself. It can only send a debtor's money to `Vouch`, within what they agreed to.
 
 ### A real run
 
@@ -79,6 +83,10 @@ These transactions were sent through the web app on December 28, 2026. Look for 
 | 5 | Chidi tries to pay again: declined | [`0x34d51f98`](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
 | 6 | Chidi settles with Bola in confidential USDC | [`0x9ba1782d`](https://testnet.bscscan.com/tx/0x9ba1782d4489e7d331beb1b0863fefaa6a1cd34aa40648c95aed7665c53b0748) |
 | 7 | Bola records that Chidi also paid some in cash | [`0xdb894ed5`](https://testnet.bscscan.com/tx/0xdb894ed59453119cc4262fac1f455491995c973573696d1d6a28907a20856d06) |
+| 8 | Chidi pays Bola on credit | [`0xc3f40db4`](https://testnet.bscscan.com/tx/0xc3f40db4e59f7c89195c1fa91c5cf19f376a3b8cf0f06c1dc7e8f9e200ba6e3a) |
+| 9 | Bola asks to be paid by a hidden date | [`0xa02ef5d7`](https://testnet.bscscan.com/tx/0xa02ef5d7bf08f919cc29c45f9dfe09fe4af0490f9dc218ae97b878f826ec9ec3) |
+| 10 | Chidi agrees that Bola can collect it | [`0xad6a2d73`](https://testnet.bscscan.com/tx/0xad6a2d739ae05b9dbf2a3d69573183677b25e5324a0e57f149a1fe1b5fbf5b00) |
+| 11 | The date has passed, so Bola collects the debt | [`0xdca253e8`](https://testnet.bscscan.com/tx/0xdca253e88597f19069c9f0a3dc907a5f17ae5013d8d7b029a395b34fbeaf168c) |
 
 ### Cost of a payment
 
@@ -101,6 +109,8 @@ The fee doesn't reveal the result either. On the same route, [a declined payment
 
 - **Paying moves no money.** The Pay screen says who you'll owe and how much before you confirm. You settle up later.
 - **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
+- **Dates and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. They see both when they open Vouch. The date is encrypted for the two of you.
+- **Repayment agreed in advance.** Someone who owes you can agree that you may collect the debt once the date has passed, like a direct debit. You press Collect, and it comes out of their confidential USDC. It never takes more than they agreed to or more than they owe, and they can stop it before then.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
 - **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
 - **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.
@@ -140,7 +150,7 @@ npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
 npm run deploy:testnet
 ```
 
-In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` as shown in `web/.env.example`.
+In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` and `VITE_REPAYMENTS_ADDRESS` as shown in `web/.env.example`.
 
 `--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
 
@@ -149,6 +159,7 @@ In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To us
 | Path | What it is |
 |---|---|
 | `contracts/contracts/Vouch.sol` | The credit network |
+| `contracts/contracts/Repayments.sol` | Dates to pay by, reminders, and repayment agreed in advance |
 | `contracts/test/` | Tests, grouped by topic |
 | `docs/PRIVACY.md` | Privacy and threat model |
 | `contracts/ignition/` | Deployment script and the record of the live deployment |

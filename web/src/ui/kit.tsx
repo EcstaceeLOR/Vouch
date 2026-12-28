@@ -55,10 +55,11 @@ export function Problem({ text }: { text: string | null }) {
 }
 export const Spinner = () => <LoaderCircle className="spin" aria-hidden="true" />;
 
-export type Stage = Step | 'reading';
+export type Stage = Step | 'allowing' | 'reading';
 const STAGES: Record<Stage, [string, string]> = {
   checking: ['Check your balance', 'Your wallet may ask for a free signature.'],
   encrypting: ['Encrypt the amount', 'This happens on your device. The first time can take up to a minute.'],
+  allowing: ['Allow it in your wallet', 'You only do this once. Vouch can then move your confidential USDC, but only for what you agree to here.'],
   confirming: ['Confirm in your wallet', 'Your wallet shows scrambled data instead of the amount, because it’s encrypted.'],
   sending: ['Wait for the network', 'Usually a few seconds.'],
   reading: ['Read the result', 'It’s encrypted too, so opening it takes a few seconds.'],
@@ -67,7 +68,8 @@ const STAGES: Record<Stage, [string, string]> = {
 /** How long encrypting takes before it helps to say that the app hasn’t frozen. */
 const SLOW = 25_000;
 
-export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
+/** `what` names the thing being encrypted. */
+export function Stages({ all, now, what = 'amount' }: { all: Stage[]; now: Stage; what?: string }) {
   const at = all.indexOf(now);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -76,14 +78,15 @@ export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
     const t = setTimeout(() => setSlow(true), SLOW);
     return () => clearTimeout(t);
   }, [now]);
+  const hint = (s: Stage) => (s === 'confirming' && !all.includes('encrypting') ? 'You only pay the network fee.' : STAGES[s][1].replace('the amount', `the ${what}`));
   return (
     <ol className="stages">
       {all.map((s, i) => (
         <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
           <span className="dot">{i < at ? <Check aria-hidden="true" /> : i === at ? <Spinner /> : null}</span>
           <div>
-            <strong>{STAGES[s][0]}</strong>
-            {i === at && <p role="status">{slow ? 'Still working. A slow connection makes this take longer, so keep this page open.' : STAGES[s][1]}</p>}
+            <strong>{STAGES[s][0].replace('the amount', `the ${what}`)}</strong>
+            {i === at && <p role="status">{slow ? 'Still working. A slow connection makes this take longer, so keep this page open.' : hint(s)}</p>}
           </div>
         </li>
       ))}

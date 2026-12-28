@@ -24,6 +24,24 @@ export const vouchAbi = parseAbi([
   'error TooManyAttempts(uint256 retryAt)',
 ]);
 
+/** The parts of contracts/contracts/Repayments.sol that the app uses. */
+export const repaymentsAbi = parseAbi([
+  'struct Ask { bytes32 payBy; uint64 dateSetAt; uint64 remindedAt; }',
+  'struct Agreement { bytes32 most; bytes32 payBy; uint64 agreedAt; bool active; }',
+  'function setDate(address debtor, bytes32 encryptedDay, bytes proof)',
+  'function remind(address debtor)',
+  'function agree(address creditor, bytes32 payBy, bytes32 encryptedMost, bytes proof)',
+  'function stop(address creditor)',
+  'function collect(address debtor, bytes32 encryptedAmount, bytes proof)',
+  'function between(address person, address[] others) view returns (Ask[] theyAsked, Ask[] personAsked, Agreement[] theyAgreed, Agreement[] personAgreed)',
+  'function wereCollected(uint256[] entryIds) view returns (bool[] collected)',
+  'event Collected(uint256 indexed entryId, address indexed debtor, address indexed creditor)',
+  'error NeverVouched(address creditor, address debtor)',
+  'error TooSoon(uint256 retryAt)',
+  'error DateChanged()',
+  'error NotAgreed(address debtor, address creditor)',
+]);
+
 /** Plain test USDC. */
 export const usdcAbi = parseAbi([
   'function mint(address to, uint256 amount)',
@@ -36,5 +54,7 @@ export const usdcAbi = parseAbi([
 export const cusdcAbi = parseAbi([
   'function wrap(address to, uint256 amount)',
   'function confidentialBalanceOf(address account) view returns (bytes32)',
+  'function setOperator(address operator, uint48 until)',
+  'function isOperator(address holder, address operator) view returns (bool)',
   'function confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes proof, bytes data) returns (bytes32)',
 ]);
