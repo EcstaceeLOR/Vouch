@@ -1,4 +1,4 @@
-import { createWalletClient, custom, encodeAbiParameters, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
+import { createWalletClient, custom, encodeAbiParameters, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
 import { early, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
 import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
@@ -105,12 +105,29 @@ export async function readRoutes(from: Address, to: Address): Promise<Route[]> {
 type Write = Parameters<ReturnType<typeof walletFor>['writeContract']>[0];
 const walletFor = (s: Session) => createWalletClient({ account: s.address, chain: bscTestnet, transport: custom(s.provider) });
 
+const blockAbi = parseAbi(['function getBlockNumber() view returns (uint256)']);
+
+/**
+ * The network's servers can answer from a few seconds ago, and then screens would show how things were before the
+ * transaction. This waits until two answers in a row include it, but never for long.
+ */
+async function untilReadable(block: bigint) {
+  const read = { address: bscTestnet.contracts.multicall3.address, abi: blockAbi, functionName: 'getBlockNumber' } as const;
+  for (let tries = 0, good = 0; tries < 15; tries++) {
+    const seen = await publicClient.readContract(read).catch(() => 0n);
+    good = seen >= block ? good + 1 : 0;
+    if (good === 2) return;
+    await new Promise((done) => setTimeout(done, 300));
+  }
+}
+
 async function submit(s: Session, request: Write, onStep: (step: Step) => void): Promise<TransactionReceipt> {
   onStep('confirming');
   const hash = await walletFor(s).writeContract(request);
   onStep('sending');
   const receipt = await publicClient.waitForTransactionReceipt({ hash });
   if (receipt.status !== 'success') throw Object.assign(new Error('Transaction reverted'), { code: 'TRANSACTION_REVERTED' });
+  await untilReadable(receipt.blockNumber);
   return receipt;
 }
 

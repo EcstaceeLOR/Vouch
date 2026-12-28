@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { getAddress, numberToHex, type Address, type EIP1193Provider } from 'viem';
 import { bscTestnet } from 'viem/chains';
+import { withAccess } from './access.ts';
 
 export interface WalletOption {
   id: string;
@@ -22,13 +23,13 @@ function useWalletOptions() {
     const add = (o: WalletOption) => setOptions((all) => (all.some((x) => x.id === o.id) ? all : [...all, o]));
     const onAnnounce = (e: Event) => {
       const { info, provider } = (e as CustomEvent).detail ?? {};
-      if (info?.rdns && provider) add({ id: info.rdns, name: info.name, icon: info.icon, provider });
+      if (info?.rdns && provider) add({ id: info.rdns, name: info.name, icon: info.icon, provider: withAccess(provider) });
     };
     window.addEventListener('eip6963:announceProvider', onAnnounce);
     window.dispatchEvent(new Event('eip6963:requestProvider'));
     const timer = setTimeout(() => {
       const legacy = (window as { ethereum?: EIP1193Provider }).ethereum;
-      if (legacy) setOptions((all) => (all.length ? all : [{ id: 'injected', name: 'Browser wallet', provider: legacy }]));
+      if (legacy) setOptions((all) => (all.length ? all : [{ id: 'injected', name: 'Browser wallet', provider: withAccess(legacy) }]));
     }, 300);
     return () => {
       clearTimeout(timer);
@@ -67,17 +68,23 @@ export function useWallet() {
     return () => clearTimeout(t);
   }, []);
 
-  const disconnect = useCallback(() => {
+  const forget = useCallback(() => {
     remember(null);
     setActive(null);
     setAddress(null);
     setChainId(null);
   }, []);
 
+  /** Ends the connection in the wallet too, so connecting again asks which account to use. Not every wallet can do this. */
+  const disconnect = useCallback(() => {
+    active?.provider.request({ method: 'wallet_revokePermissions', params: [{ eth_accounts: {} }] }).catch(() => {});
+    forget();
+  }, [active, forget]);
+
   useEffect(() => {
     if (!active) return;
     const { provider } = active;
-    const onAccounts = (a: Address[]) => (a[0] ? setAddress(getAddress(a[0])) : disconnect());
+    const onAccounts = (a: Address[]) => (a[0] ? setAddress(getAddress(a[0])) : forget());
     const onChain = (id: string) => setChainId(Number(id));
     provider.on('accountsChanged', onAccounts);
     provider.on('chainChanged', onChain);
@@ -85,7 +92,7 @@ export function useWallet() {
       provider.removeListener('accountsChanged', onAccounts);
       provider.removeListener('chainChanged', onChain);
     };
-  }, [active, disconnect]);
+  }, [active, forget]);
 
   const switchNetwork = useCallback(async () => {
     if (!active) return;
