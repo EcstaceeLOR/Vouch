@@ -61,23 +61,24 @@ Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof 
 | | |
 |---|---|
 | Network | BSC testnet (chain 97) |
-| Address | [`0x3d2CC19d77d49016c54e28857908799e8B0dBFDc`](https://testnet.bscscan.com/address/0x3d2CC19d77d49016c54e28857908799e8B0dBFDc) |
-| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x3d2CC19d77d49016c54e28857908799e8B0dBFDc) |
-| Deployment | [`0xf5b0b42e…1089047cd1`](https://testnet.bscscan.com/tx/0xf5b0b42ea88c69d84d0652c03eb749d3f2b9ec0edeceee3005a22d1089047cd1) |
+| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
+| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
+| Deployment | [`0xeeb03a8c…95499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
 | Settles in | [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) |
 
 ### A real run
 
-These transactions were sent through the web app on December 27, 2026. Look for the amounts: they aren't there.
+These transactions were sent through the web app on December 28, 2026. Look for the amounts: they aren't there.
 
 | Step | What happened | Transaction |
 |---|---|---|
-| 1 | Ada vouches for Bola, up to a hidden limit | [`0xdc3eb21b`](https://testnet.bscscan.com/tx/0xdc3eb21b38904fbdf81ea4de5c65176e59bfab62697c018430370e146bea993c) |
-| 2 | Bola vouches for Chidi | [`0x5b06cfc5`](https://testnet.bscscan.com/tx/0x5b06cfc5fc43d15bbd3583a3273cbe2bedac7389809d82f279afed5eff6cf904) |
-| 3 | Chidi pays Ada through Bola: accepted | [`0x58b779b4`](https://testnet.bscscan.com/tx/0x58b779b42a657be754257340d2302684f0dbfcaace1d602f6b150dd1244a1695) |
-| 4 | Bola vetoes Chidi | [`0x6ec68557`](https://testnet.bscscan.com/tx/0x6ec6855785e097706ba5037f82409fa545b8d095c0a9a67f188d1e9262e3e157) |
-| 5 | Chidi tries to pay again: declined | [`0x6751961a`](https://testnet.bscscan.com/tx/0x6751961a3a78d6434692581209d82d376ea13187dd5577a19e7aab0a07e50169) |
-| 6 | Chidi settles with Bola in confidential USDC | [`0x6e94c567`](https://testnet.bscscan.com/tx/0x6e94c56738dd75a5e10d9fa1535e5c928627b23e8894ed4b972b8f67342c3fd6) |
+| 1 | Ada vouches for Bola, up to a hidden limit | [`0xd07d5b46`](https://testnet.bscscan.com/tx/0xd07d5b46bdce33f85ef7ce7fb43e608627aef369b85470b1c65d062148ba5636) |
+| 2 | Bola vouches for Chidi | [`0x0069a1fa`](https://testnet.bscscan.com/tx/0x0069a1fafb11242fb8aeec84f543f7ff819557d15f878bbe7b6da1f15305953f) |
+| 3 | Chidi pays Ada through Bola: accepted | [`0x9aa1e8ae`](https://testnet.bscscan.com/tx/0x9aa1e8ae96c199dcfb560f90dfe6048c0ca661043f415afd504e4e094576608d) |
+| 4 | Bola vetoes Chidi | [`0x3299ef04`](https://testnet.bscscan.com/tx/0x3299ef04d0ab29f7fdaef3a91b6ca938377a60e3a6ded67e12dd95a97c249d15) |
+| 5 | Chidi tries to pay again: declined | [`0x34d51f98`](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
+| 6 | Chidi settles with Bola in confidential USDC | [`0x9ba1782d`](https://testnet.bscscan.com/tx/0x9ba1782d4489e7d331beb1b0863fefaa6a1cd34aa40648c95aed7665c53b0748) |
+| 7 | Bola records that Chidi also paid some in cash | [`0xdb894ed5`](https://testnet.bscscan.com/tx/0xdb894ed59453119cc4262fac1f455491995c973573696d1d6a28907a20856d06) |
 
 ### Cost of a payment
 
@@ -92,7 +93,7 @@ Zama limits how much encrypted computing one transaction can do, measured in HCU
 
 `contracts/test/cost.test.ts` measures this on every push. The limits were read from Zama's contract on BSC testnet.
 
-The fee doesn't reveal the result either: on the same route, [an accepted payment](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc) and [a declined one](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) both used exactly 895,728 gas.
+The fee doesn't reveal the result either. On the same route, [a declined payment](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) used 1,386,063 gas and [the accepted one after it](https://testnet.bscscan.com/tx/0x68ba989dfbb4ceac38bbae5b0c08fa0639e208d9df336fc0bed341f5132a6af9) used 1,386,051. The difference of 12 is one zero byte in the random encrypted data, which costs less to send.
 
 ## The app
 

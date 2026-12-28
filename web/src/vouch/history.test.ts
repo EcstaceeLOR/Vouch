@@ -19,10 +19,10 @@ test('never says paid before the result is known', () => {
 
 test('explains both debts to the person in the middle', () => {
   assert.deepEqual(describe(entry('payment', bola, me, ada), me, nameOf, true), {
-    title: 'Bola paid Ada', detail: 'Through you: Bola owes you this, and you owe it to Ada',
+    title: 'Bola paid Ada', detail: 'Through you: raised what Bola owes you and what you owe Ada',
   });
   // On a longer route, the debts are with the neighbours rather than the two ends.
-  assert.equal(describe(entry('payment', bola, dayo, me, ada), me, nameOf, true).detail, 'Through you: Dayo owes you this, and you owe it to Ada');
+  assert.equal(describe(entry('payment', bola, dayo, me, ada), me, nameOf, true).detail, 'Through you: raised what Dayo owes you and what you owe Ada');
   assert.equal(describe(entry('payment', bola, me, ada), me, nameOf, false).detail, 'Through you');
 });
 

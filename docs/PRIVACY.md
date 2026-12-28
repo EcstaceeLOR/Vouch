@@ -42,7 +42,7 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 
 ## How the design protects people
 
-- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route, both used exactly 895,728 gas.
+- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route they used 1,386,063 and 1,386,051 gas. The difference of 12 is one zero byte in the random encrypted data. A payment's fee does depend on public things, such as the length of the route and how many payments its people have had.
 - **A veto is a limit of zero.** It uses the same function and event as any other change.
 - **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
 - **Each debt has its own encrypted starting value.** See the next section.
@@ -87,7 +87,7 @@ A payment link holds your address, the amount, and the name and note you add. An
 | Outsiders can't read a payment, and nobody can read a debt between two other people | `contracts/test/privacy.test.ts` |
 | Only the people in a line of history can read its amount | `contracts/test/history.test.ts` |
 | Debts on one route never share permissions | `contracts/test/privacy.test.ts` |
-| Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc), [declined](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) |
+| Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x68ba989dfbb4ceac38bbae5b0c08fa0639e208d9df336fc0bed341f5132a6af9), [declined](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
 | A veto looks like a raise | `contracts/test/veto.test.ts` |
 | Overpaying a debt returns the extra | `contracts/test/settle.test.ts` |
 
