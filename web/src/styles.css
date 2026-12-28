@@ -272,9 +272,11 @@ input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: 
 .choices button { width: 100%; min-height: 3.75rem; justify-content: start; gap: 0.875rem; border-radius: 16px; }
 .choices img { width: 2.125rem; height: 2.125rem; border-radius: 8px; }
 .choices button > span:last-child { margin-inline-start: auto; font-weight: 500; color: var(--muted); font-size: 0.9375rem; }
-.toasts { position: fixed; z-index: 20; inset: auto 1rem 1.5rem auto; display: grid; justify-items: end; gap: 0.5rem; pointer-events: none; }
+/* Netlify adds a badge to the bottom right corner of the live site. Keep controls clear of it. */
+:root { --badge: 0rem; } :root:has(#nl-badge-frame) { --badge: 4rem; }
+.toasts { position: fixed; z-index: 20; inset: auto 1rem calc(1.5rem + var(--badge)) auto; display: grid; justify-items: end; gap: 0.5rem; pointer-events: none; }
 .toasts p { padding: 0.875rem 1.125rem; border-radius: 14px; background: var(--ink); color: var(--page); font-weight: 600; box-shadow: var(--shadow); animation: rise 0.25s; }
-.alone { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1.5rem 1rem; grid-template-columns: minmax(0, 27rem); }
+.alone { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 1.5rem; padding: 1.5rem 1rem calc(1.5rem + var(--badge)); grid-template-columns: minmax(0, 27rem); }
 .alone .card { width: 100%; display: grid; gap: 1.5rem; }
 .alone .fine { text-align: center; }
 .loading .mark { width: 4rem; animation: breathe 1.4s ease-in-out infinite alternate; }
@@ -289,12 +291,12 @@ input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: 
   .spine .brand { padding: 0; }
   .spine-foot p, .me span:last-child { display: none; }
   .spine-foot { margin: 0; } .me { padding: 0.25rem; }
-  .spine nav { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0.375rem 0.5rem calc(0.375rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--page); }
+  .spine nav { position: fixed; z-index: 10; inset: auto 0 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 0.375rem 0.5rem calc(0.375rem + max(var(--badge), env(safe-area-inset-bottom))); border-top: 1px solid var(--line); background: var(--page); }
   .spine nav a { flex-direction: column; justify-content: center; gap: 0.125rem; min-height: 3.25rem; padding: 0; color: var(--muted); font-size: 0.8125rem; }
   .spine nav a:hover { color: var(--ink); }
   .spine nav a[aria-current] { background: none; color: var(--act); }
   .spine nav .lucide { width: 1.5rem; height: 1.5rem; }
-  .page { gap: 1.75rem; padding: 1.5rem 1rem 7rem; }
+  .page { gap: 1.75rem; padding: 1.5rem 1rem calc(7rem + var(--badge)); }
   .book { margin: -1.5rem -1rem 0; padding: 0.75rem 1rem 1.5rem; border-radius: 0 0 24px 24px; }
   .book dl { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
   .book dd { font-size: clamp(1.75rem, 8.5vw, 2.25rem); }
@@ -304,7 +306,7 @@ input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: 
   .title .switch { width: 100%; } .title .switch button { flex: 1; }
   .who > .button { width: 100%; }
   .sheet { width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; padding-bottom: env(safe-area-inset-bottom); }
-  .toasts { inset: auto 1rem 5.25rem; justify-items: stretch; }
+  .toasts { inset: auto 1rem calc(5.25rem + var(--badge)); justify-items: stretch; }
 }
 
 /* Landing page */
@@ -349,7 +351,7 @@ summary { display: flex; justify-content: space-between; align-items: center; ga
 summary::-webkit-details-marker { display: none; }
 summary .lucide { transition: rotate 0.2s; } details[open] summary .lucide { rotate: 90deg; }
 details p { padding-bottom: 1.375rem; }
-.landing footer { background: var(--book); color: var(--on-book); padding: clamp(3rem, 7vw, 6rem) var(--gutter) 2rem; display: grid; gap: clamp(3rem, 7vw, 6rem); }
+.landing footer { background: var(--book); color: var(--on-book); padding: clamp(3rem, 7vw, 6rem) var(--gutter) calc(2rem + var(--badge)); display: grid; gap: clamp(3rem, 7vw, 6rem); }
 .landing footer > div { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.75rem; }
 .landing footer nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; color: var(--on-book-soft); font-size: 0.9375rem; }
 .landing footer nav .brand { color: #fff; } .landing footer nav span:last-child { margin-inline-start: auto; }
