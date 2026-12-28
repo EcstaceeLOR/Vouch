@@ -1,7 +1,8 @@
 import { createWalletClient, custom, encodeAbiParameters, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, earlyForToken, publicClient, retry, reveal, type Session } from '../zama/client.ts';
+import { early, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
 import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
+import { retry } from '../zama/retry.ts';
 import { cusdcAbi, usdcAbi, vouchAbi } from './abi.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
 
