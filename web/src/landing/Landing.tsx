@@ -1,7 +1,8 @@
 import { ArrowRight, Check } from 'lucide-react';
 import { useEffect } from 'react';
-import { ConnectButton } from '../Connect.tsx';
-import { Cover, Mark } from '../ui/kit.tsx';
+import { WalletButton } from '../Connect.tsx';
+import { shortAddress } from '../format.ts';
+import { CopyButton, Cover, Mark } from '../ui/kit.tsx';
 import type { Wallet } from '../wallet/useWallet.ts';
 import { EXPLORER, VOUCH } from '../zama/config.ts';
 import { Chain, StepArt } from './Chain.tsx';
@@ -15,13 +16,14 @@ const VIEWS: [string, boolean, boolean, boolean, boolean][] = [
   ['How much you paid someone', true, true, true, false],
   ['That a payment was declined', true, true, true, false],
   ['Who vouches for whom', true, true, true, true],
-  ['Who paid whom, and when', true, true, true, true],
+  ['Who paid whom, through whom, and when', true, true, true, true],
 ];
 const EYES = ['You', 'Them', 'People between', 'Everyone else'];
 
 const QUESTIONS: [string, string][] = [
-  ['What if someone never pays me back?', 'You can lose up to the limit you set for them, and never more. Vouch records what’s owed, but it can’t make anyone pay, so only vouch for people you know.'],
-  ['What happens when I stop vouching for someone?', 'They can’t run up any new debt with you. What they already owe stays. Everyone else sees only that you changed something, not whether you raised the limit, lowered it or ended it.'],
+  ['Do I need money to pay someone?', 'No. When you pay, nothing leaves your wallet. You owe the friend who vouches for you, and that friend owes the next person along. Each of you settles up later with someone you know.'],
+  ['What if someone never pays me back?', 'The most you can lose is the limit you set for them. Vouch keeps the record, but it can’t make anyone pay, so only vouch for people you know. You can remind them, and stop vouching so they can’t owe you more. If their payment passed through you, you still owe the next person.'],
+  ['What happens when I stop vouching for someone?', 'You can do it on their page at any time. They can’t run up any new debt with you, and what they already owe stays. Everyone else sees only that you changed something, not whether you raised the limit, lowered it or ended it.'],
   ['Do people in the middle need to do anything?', 'No. A payment passes through them by itself, as long as it fits the limits they already set.'],
   ['How do we settle up?', 'Send confidential USDC from the app, so nobody else sees the amount. Or pay in cash, and the person you owe takes it off your debt.'],
   ['Who can break the encryption?', 'Zama’s network holds the key, split between several operators. No single one can read your numbers, but enough of them working together could.'],
@@ -30,21 +32,23 @@ const QUESTIONS: [string, string][] = [
 
 export function Landing({ wallet }: { wallet: Wallet }) {
   useEffect(() => { document.title = 'Vouch: pay through people who trust you'; }, []);
-  const start = (className: string) => wallet.address
-    ? <a className={className} href="#/">Open Vouch</a>
-    : <ConnectButton wallet={wallet} className={className} />;
+  const { address } = wallet;
+  const dive = (className: string) => <a className={`button big ${className}`} href="#/home">Dive in</a>;
   return (
     <div className="landing">
       <section className="hero">
         <header>
-          <a className="brand" href="#/about"><Mark /> Vouch</a>
-          {start('button line')}
+          <a className="brand" href="#/"><Mark /> Vouch</a>
+          <div>
+            {address && <CopyButton text={address} label={shortAddress(address)} className="line" />}
+            <WalletButton wallet={wallet} className="line" />
+          </div>
         </header>
         <div className="hero-words">
           <h1>Pay through people who trust you</h1>
           <div>
             <p>Set how much you’d let a friend owe you. They can use that trust to pay people they’ve never met. The amounts stay encrypted.</p>
-            {start('button sky big')}
+            <div className="inline"><WalletButton wallet={wallet} className={address ? 'line big' : 'sky big'} />{dive(address ? 'sky' : 'line')}</div>
           </div>
         </div>
         <Chain />
@@ -96,7 +100,7 @@ export function Landing({ wallet }: { wallet: Wallet }) {
       </main>
 
       <footer>
-        <div><h2>Who would you vouch for?</h2>{start('button sky big')}</div>
+        <div><h2>Who would you vouch for?</h2>{dive('sky')}</div>
         <nav aria-label="More">
           <span className="brand"><Mark /> Vouch</span>
           <a href={SOURCE} target="_blank" rel="noreferrer">Source code</a>

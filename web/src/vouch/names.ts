@@ -26,5 +26,8 @@ function useSaved(key: string, maxLength: number) {
 /** Nicknames, by address. A public name would say who knows whom. */
 export const useNames = () => useSaved('vouch.names', 40);
 
+/** People taken off the list. Anyone can vouch for anyone, so strangers can turn up in it. */
+export const useHidden = () => useSaved('vouch.hidden', 1);
+
 /** What each payment was for, by payment id. */
 export const useNotes = () => useSaved('vouch.notes', 80);

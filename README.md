@@ -44,7 +44,7 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 
 - People in the middle of a route can work out the amount that passed through them, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
-- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust.
+- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
 - The code has not been audited. Use test tokens only.
 
 The [privacy and threat model](docs/PRIVACY.md) covers what can still be worked out, who you have to trust, and a privacy bug our tests caught.
@@ -97,6 +97,8 @@ The fee doesn't reveal the result either: on the same route, [an accepted paymen
 
 ![The app's home screen: what you're owed, what you owe, your people with how much of each limit is used, and recent payments](docs/images/home.png)
 
+- **Paying moves no money.** The Pay screen says who you'll owe and how much before you confirm. You settle up later.
+- **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
 - **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
 - **Automatic routes.** Vouch finds who a payment can go through, and offers another way if it's declined.

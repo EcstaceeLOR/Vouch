@@ -1,9 +1,9 @@
-import { ArrowRight, ExternalLink } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { ArrowRight, ExternalLink, LogOut } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { shortAddress, usdc } from './format.ts';
-import { go, parseRoute, type Route } from './router.ts';
+import type { Route } from './router.ts';
 import { Avatar, Mark, Problem, Sheet, useTask } from './ui/kit.tsx';
-import type { Wallet, WalletOption } from './wallet/useWallet.ts';
+import type { Wallet } from './wallet/useWallet.ts';
 
 const onPhone = () => /android|iphone|ipad/i.test(navigator.userAgent);
 
@@ -12,11 +12,6 @@ const inMetaMask = () => `https://link.metamask.io/dapp/${window.location.href.r
 
 export function WalletChoices({ wallet }: { wallet: Wallet }) {
   const { step, busy, problem, run } = useTask();
-  const connect = async (o: WalletOption) => {
-    await wallet.connect(o);
-    // Links to a payment or an invite stay where they are.
-    if (parseRoute(window.location.hash).page === 'about') go({ page: 'home' });
-  };
   if (!wallet.options.length) {
     return onPhone() ? (
       <div className="stack">
@@ -37,7 +32,7 @@ export function WalletChoices({ wallet }: { wallet: Wallet }) {
       <ul className="choices">
         {wallet.options.map((o) => (
           <li key={o.id}>
-            <button type="button" disabled={busy} onClick={() => run(o.id, () => connect(o))}>
+            <button type="button" disabled={busy} onClick={() => run(o.id, () => wallet.connect(o))}>
               {o.icon?.startsWith('data:image/') ? <img src={o.icon} alt="" /> : <span className="avatar s tint-0" aria-hidden="true">{o.name[0]}</span>}
               <strong>{o.name}</strong>
               <span>{step === o.id ? 'Check your wallet…' : <ArrowRight aria-hidden="true" />}</span>
@@ -51,11 +46,21 @@ export function WalletChoices({ wallet }: { wallet: Wallet }) {
   );
 }
 
-export function ConnectButton({ wallet, className = 'button primary', children = 'Connect wallet' }: { wallet: Wallet; className?: string; children?: ReactNode }) {
+/** Connects a wallet, or disconnects the one that's connected. Either way, the page stays the same. */
+export function WalletButton({ wallet, className }: { wallet: Wallet; className: string }) {
   const [open, setOpen] = useState(false);
+  const { busy, run } = useTask();
+  useEffect(() => setOpen(false), [wallet.address]);
+  if (wallet.address) {
+    return (
+      <button type="button" className={className} disabled={busy} onClick={() => run('leave', wallet.disconnect)}>
+        <LogOut aria-hidden="true" /> <span className="word">Disconnect wallet</span>
+      </button>
+    );
+  }
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)}>{children}</button>
+      <button type="button" className={className} disabled={wallet.restoring} onClick={() => setOpen(true)}>Connect wallet</button>
       {open && <Sheet title="Connect a wallet" onClose={() => setOpen(false)}><WalletChoices wallet={wallet} /></Sheet>}
     </>
   );
@@ -66,7 +71,7 @@ export function Connect({ wallet, route }: { wallet: Wallet; route: Route }) {
   const who = (route.page === 'pay' || route.page === 'vouch') && route.to ? route : null;
   return (
     <main className="alone">
-      <a className="brand" href="#/about"><Mark /> Vouch</a>
+      <a className="brand" href="#/"><Mark /> Vouch</a>
       <section className="card pad">
         {who?.to ? (
           <div className="asking">
@@ -77,11 +82,11 @@ export function Connect({ wallet, route }: { wallet: Wallet; route: Route }) {
             {who.name && <p className="fine">They chose this name themselves. Their address is {shortAddress(who.to)}.</p>}
           </div>
         ) : (
-          <div className="asking"><h1>Connect to continue</h1></div>
+          <div className="asking"><h1>Connect your wallet to dive in</h1></div>
         )}
         <WalletChoices wallet={wallet} />
       </section>
-      <a className="fine" href="#/about">What is Vouch?</a>
+      <a className="fine" href="#/">What is Vouch?</a>
     </main>
   );
 }
@@ -90,7 +95,7 @@ export function SwitchNetwork({ wallet }: { wallet: Wallet }) {
   const { busy, problem, run } = useTask();
   return (
     <main className="alone">
-      <a className="brand" href="#/about"><Mark /> Vouch</a>
+      <a className="brand" href="#/"><Mark /> Vouch</a>
       <section className="card pad stack">
         <h1>Switch to BSC testnet</h1>
         <p>{wallet.walletName ?? 'Your wallet'} is connected, but it’s on another network.</p>

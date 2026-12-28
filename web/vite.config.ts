@@ -8,6 +8,9 @@ const headers = {
   'Cross-Origin-Embedder-Policy': 'require-corp',
 };
 
+// Link previews need a full web address. Netlify sets URL to the site's main one, so a new domain needs no change here.
+process.env.VITE_SITE_URL = process.env.URL ?? 'http://localhost:5173';
+
 export default defineConfig({
   plugins: [react()],
   server: { headers },

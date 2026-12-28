@@ -2,19 +2,19 @@ import { ArrowUpRight, Pencil } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import type { Address } from 'viem';
 import { parseUsdc, plain, shortAddress, usdc } from '../format.ts';
-import { linkTo } from '../router.ts';
+import { linkTo, shareable } from '../router.ts';
 import { AmountInput, Avatar, CopyButton, Cover, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
 import { recordCash, setLimit, settle, type Person } from '../vouch/contract.ts';
 import { early, earlyForToken } from '../zama/client.ts';
 import { AddMoney } from './AddMoney.tsx';
 import { byDay, Gauge, PaymentRow, RowsLoading } from './bits.tsx';
-import { standing, useStore } from './store.tsx';
+import { matters, standing, useStore } from './store.tsx';
 import { useEarlyEncryption } from './useEarlyEncryption.ts';
 
-type Open = 'limit' | 'settle' | 'cash' | 'name' | null;
+type Open = 'limit' | 'stop' | 'settle' | 'cash' | 'name' | null;
 
 export function PersonPage({ address }: { address: Address }) {
-  const { session, people, mine, amount, nameOf, names, access } = useStore();
+  const { session, people, mine, amount, nameOf, names, access, isHidden, hide } = useStore();
   const [open, setOpen] = useState<Open>(null);
   const person = people?.find((p) => p.address === address);
   const name = nameOf(address);
@@ -58,7 +58,10 @@ export function PersonPage({ address }: { address: Address }) {
             <>
               <h2>{name} owes you</h2>
               <p className="figure in">{usdc(s.owesYou!)}</p>
-              <button type="button" onClick={() => setOpen('cash')}>They paid me another way</button>
+              <div className="inline">
+                <CopyButton text={shareable({ page: 'person', address: session.address })} label="Copy a reminder link" />
+                <button type="button" onClick={() => setOpen('cash')}>They paid me another way</button>
+              </div>
             </>
           ) : s.youOwe! > 0n ? (
             <>
@@ -78,7 +81,10 @@ export function PersonPage({ address }: { address: Address }) {
               {s.limit !== undefined && s.known && (
                 <><Gauge used={s.owesYou!} limit={s.limit} /><p className="fine">{usdc(s.limit > s.owesYou! ? s.limit - s.owesYou! : 0n)} left. Only you can see this limit.</p></>
               )}
-              <button type="button" onClick={() => setOpen('limit')}>Change limit</button>
+              <div className="inline">
+                <button type="button" onClick={() => setOpen('limit')}>Change limit</button>
+                <button type="button" onClick={() => setOpen('stop')}>Stop vouching</button>
+              </div>
             </>
           ) : (
             <>
@@ -93,7 +99,7 @@ export function PersonPage({ address }: { address: Address }) {
             <><p className="figure small"><Cover wide sealed label="Hidden from you" /></p><p className="fine">{name} has set a limit for you. Only they can see it, and you can’t tell if it changes.</p></>
           ) : (
             <><p>{name} hasn’t vouched for you, so payments can’t go through them on credit.</p>
-              <CopyButton text={`${window.location.origin}${window.location.pathname}${linkTo({ page: 'vouch', to: session.address, name: names[session.address] })}`} label="Copy a link asking them" /></>
+              <CopyButton text={shareable({ page: 'vouch', to: session.address, name: names[session.address] })} label="Copy a link asking them" /></>
           )}
         </section>
       </div>
@@ -105,7 +111,15 @@ export function PersonPage({ address }: { address: Address }) {
         </section>
       )}
 
+      {s.known && !matters(person, amount) && (
+        <p className="fine">
+          {isHidden(person) ? <>{name} is hidden from your list. <button type="button" className="link" onClick={() => hide(address, false)}>Show them again</button></>
+            : <>Don’t know them? <button type="button" className="link" onClick={() => hide(address, true)}>Hide them from your list</button></>}
+        </p>
+      )}
+
       {open === 'limit' && <LimitSheet person={person} name={name} limit={s.limit} onClose={close} />}
+      {open === 'stop' && <StopSheet address={address} name={name} debt={s.owesYou} onClose={close} />}
       {open === 'settle' && <SettleSheet address={address} name={name} debt={s.youOwe!} onClose={close} />}
       {open === 'cash' && <CashSheet address={address} name={name} debt={s.owesYou!} onClose={close} />}
       {open === 'name' && <NameSheet address={address} onClose={close} />}
@@ -126,7 +140,7 @@ function LimitSheet({ person, name, limit, onClose }: { person: Person; name: st
   const save = async (units: bigint) => {
     if (!(await run('encrypting', (on) => setLimit(session, person.address, units, on)))) return;
     refresh();
-    notify(units ? `Your limit for ${name} is now ${usdc(units)}` : `You stopped vouching for ${name}`);
+    notify(`Your limit for ${name} is now ${usdc(units)}`);
     onClose();
   };
   const submit = (e: FormEvent) => {
@@ -142,8 +156,30 @@ function LimitSheet({ person, name, limit, onClose }: { person: Person; name: st
           <p>This is also the most you could lose if they never pay you back. Everyone can see that you made a change, but not what it was.</p>
           <Problem text={problem} />
           <button className="primary block">Save limit</button>
-          {vouching && <button type="button" className="quiet block" onClick={() => save(0n)}>Stop vouching for {name}</button>}
         </form>
+      )}
+    </Sheet>
+  );
+}
+
+function StopSheet({ address, name, debt, onClose }: { address: Address; name: string; debt: bigint | undefined; onClose: () => void }) {
+  const { session, notify, refresh } = useStore();
+  const { step, busy, problem, run } = useTask<Stage>();
+  const stop = async () => {
+    if (!(await run('encrypting', (on) => setLimit(session, address, 0n, on)))) return;
+    refresh();
+    notify(`You stopped vouching for ${name}`);
+    onClose();
+  };
+  return (
+    <Sheet title={`Stop vouching for ${name}?`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={WRITE} now={step} /> : (
+        <div className="stack">
+          <p>They can’t owe you anything new. {debt ? `The ${usdc(debt)} they already owe you stays.` : 'Anything they already owe you stays.'}</p>
+          <p>Everyone can see that you changed something, but not that you stopped. {name} isn’t told either. You can vouch for them again at any time.</p>
+          <Problem text={problem} />
+          <button type="button" className="primary block" onClick={stop}>Stop vouching</button>
+        </div>
       )}
     </Sheet>
   );

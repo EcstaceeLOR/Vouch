@@ -6,11 +6,14 @@ import { ShareSheet } from './share.tsx';
 import { useStore } from './store.tsx';
 
 export function People() {
-  const { people, nameOf } = useStore();
+  const { people, nameOf, isHidden } = useStore();
   const [sharing, setSharing] = useState(false);
   const [query, setQuery] = useState('');
+  const [all, setAll] = useState(false);
   const wanted = query.trim().toLowerCase();
-  const shown = people?.filter((p) => !wanted || nameOf(p.address).toLowerCase().includes(wanted) || p.address.toLowerCase().includes(wanted));
+  const hidden = people?.filter(isHidden).length ?? 0;
+  // Searching looks through hidden people too.
+  const shown = people?.filter((p) => (all || wanted || !isHidden(p)) && (!wanted || nameOf(p.address).toLowerCase().includes(wanted) || p.address.toLowerCase().includes(wanted)));
 
   return (
     <>
@@ -35,6 +38,7 @@ export function People() {
           <p>Vouch works through people who know each other. Vouch for a friend, or ask one to vouch for you.</p>
         </div>
       )}
+      {hidden > 0 && !wanted && <button type="button" className="link aside" onClick={() => setAll(!all)}>{all ? 'Leave out hidden people' : `Show hidden people (${hidden})`}</button>}
       {sharing && <ShareSheet onClose={() => setSharing(false)} />}
     </>
   );
