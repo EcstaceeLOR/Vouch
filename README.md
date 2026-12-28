@@ -5,6 +5,8 @@
 
 **Pay through people who trust you. The amounts stay encrypted.**
 
+**[Open Vouch](https://vouch-credit.netlify.app)** (BSC testnet)
+
 ![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.png)
 
 Vouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
