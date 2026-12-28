@@ -24,9 +24,12 @@ export function VouchFor({ link }: { link: Extract<Route, { page: 'vouch' }> }) 
     if (!to) return setProblem('Enter a full wallet address. It starts with 0x and has 42 characters.');
     if (to === me) return setProblem('That’s your own address. Enter the address of the person you trust.');
     if (!units) return setProblem('Enter a limit above $0, such as 40 or 40.50.');
-    if (!(await run('encrypting', (on) => setLimit(session, to, units, on)))) return;
+    const vouch = async (on: (step: Stage) => void) => {
+      await setLimit(session, to, units, on);
+      await refresh(); // Their page would say you aren't connected until this is done.
+    };
+    if (!(await run('encrypting', vouch))) return;
     if (name.trim()) rename(to, name);
-    refresh();
     notify(`You vouched for ${name.trim() || shortAddress(to)}, up to ${usdc(units)}`);
     go({ page: 'person', address: to });
   };
