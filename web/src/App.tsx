@@ -21,10 +21,7 @@ export function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [hash]);
 
   if (route.page === 'about') return <Landing wallet={wallet} />;
-  if (!provider || !address) {
-    if (wallet.restoring) return <Loading />;
-    return route.page === 'home' ? <Landing wallet={wallet} /> : <Connect wallet={wallet} route={route} />;
-  }
+  if (!provider || !address) return wallet.restoring ? <Loading /> : <Connect wallet={wallet} route={route} />;
   if (!wallet.onRightNetwork) return <SwitchNetwork wallet={wallet} />;
   return (
     <Suspense fallback={<Loading />}>

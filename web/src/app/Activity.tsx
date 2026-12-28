@@ -26,7 +26,7 @@ export function Activity() {
       </header>
       <p className="lead">
         {view === 'mine' ? 'Selling something? Wait until the payment shows an amount here before you hand it over.'
-          : 'This is all anyone else can see: who paid whom, and when. Amounts and results stay covered, even for declined payments.'}
+          : 'Anyone can see who paid whom, who it went through, and when. Who vouches for whom is public too. Amounts and results stay covered, even for declined payments.'}
       </p>
       {!list ? <RowsLoading rows={5} /> : !list.length ? (
         <div className="empty big"><h2>No payments yet</h2><p>{view === 'mine' ? 'Payments you send and receive show up here by themselves.' : 'Nobody has paid through Vouch yet.'}</p></div>
