@@ -27,7 +27,7 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 
 ## What people can still work out
 
-**People in the middle of a route learn the amount.** Their own two debts change by it, and they can read both.
+**People in the middle of a route learn the amount.** Their own two debts change by it, and they can read both. If a payment was declined, they can tell because neither debt changed.
 
 **A payer can narrow down a hidden limit.** Each payment answers one yes-or-no question: is there enough room on the whole route? Each payer gets 20 attempts per day, which slows guessing but doesn't stop it, since 20 well-chosen guesses can get close to the number. Three things make it less useful:
 
@@ -68,7 +68,9 @@ Each debt now starts from its own random value minus itself: still zero, but uni
 | Your wallet and device | Anyone who controls your wallet can read what you can read |
 | Network servers | BSC servers and Zama's service see your internet address and which encrypted values you ask about, but not the amounts. Vouch doesn't hide your internet address |
 
-Permission to decrypt is a free signature, saved in your browser until it expires. **Disconnect** on the account page removes it. Nicknames also stay in your browser, because a public name would show who knows whom.
+Permission to decrypt is a free signature, saved in your browser until it expires. **Lock** or **Disconnect** on the Wallet page removes it. Nicknames and payment notes also stay in your browser, because a public name would show who knows whom.
+
+A payment link holds your address, the amount, and the name and note you add. An invite link holds your address and name. These details come after the `#`, which browsers don't send to the website, but anyone who gets the link can read them.
 
 ## What Vouch can't prevent
 

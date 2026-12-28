@@ -1,6 +1,6 @@
 const MESSAGES: Record<string, string> = {
   NO_FEE_MONEY: 'This wallet has no test BNB for the network fee. Get some from a BSC testnet faucet, then try again.',
-  NOT_ENOUGH_USDC: 'You don’t have enough confidential USDC. Get more on your account page, or settle a smaller amount.',
+  NOT_ENOUGH_USDC: 'You don’t have enough confidential USDC. Add more on the Wallet page, or settle a smaller amount.',
   TRANSACTION_REVERTED: 'The network rejected the transaction, so nothing changed. Try again.',
   NO_CIPHERTEXT: 'Zama’s service hasn’t finished processing this yet. Wait a few seconds and try again.',
   SIGNING_REJECTED: 'You cancelled the request in your wallet. Try again when you’re ready.',
