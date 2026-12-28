@@ -16,12 +16,14 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 | Which limit stopped a declined payment | Nobody |
 | Whether a limit change was a raise, a cut or a veto | The person who made it |
 | How much a settlement paid, or how much of a debt was written down | The debtor and the creditor |
+| The date someone would like to be paid by | The debtor and the creditor |
 
 ## What is public
 
 - Every address, and who has vouched for whom.
 - The route and time of every payment.
 - Who settled with whom, or wrote down whose debt, and when.
+- Who set someone a date to pay by, or reminded them, and when.
 - How much USDC someone turns into confidential USDC. What they do with it afterwards is hidden.
 
 **This is the biggest limit of the design.** Vouch hides amounts, not relationships. Anyone who can link an address to a person can see that person's connections. Using a separate address for Vouch helps.
@@ -37,6 +39,8 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 - Every attempt is public, so a burst of them is easy to notice.
 
 **A friend can notice a veto.** Their payments start being declined. They can't tell which person on the route caused it, unless the route has only one.
+
+**A reminder hints that there is a debt.** The amount and the date stay hidden, but people rarely remind someone who owes them nothing. It also suggests that an earlier payment wasn't declined. The app offers a message to send privately instead, which nobody else sees.
 
 **Changes are visible, even though their content isn't.** Everyone sees that Bola updated Chidi's limit. Nobody else can tell which way.
 
@@ -77,7 +81,7 @@ A payment link holds your address, the amount, and the name and note you add. An
 
 - **Someone not repaying.** The contract records debts but can't collect them.
 - **People working together against you.** If you vouch for Chidi, Chidi can spend that credit with a partner and never repay. You can lose up to the limit you set, never more.
-- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list, and that person can then add declined payments or empty settlements to your history. You can hide them in the app. The app also follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
+- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list, and that person can then add declined payments or empty settlements to your history. They can also send you reminders, but the app only shows those from people you owe. You can hide them in the app. The app also follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
 
 ## Check it yourself
 
@@ -86,6 +90,7 @@ A payment link holds your address, the amount, and the name and note you add. An
 | Only the voucher can read a limit | `contracts/test/privacy.test.ts` |
 | Outsiders can't read a payment, and nobody can read a debt between two other people | `contracts/test/privacy.test.ts` |
 | Only the people in a line of history can read its amount | `contracts/test/history.test.ts` |
+| Only the two people involved can read a pay-by date | `contracts/test/reminders.test.ts` |
 | Debts on one route never share permissions | `contracts/test/privacy.test.ts` |
 | Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x68ba989dfbb4ceac38bbae5b0c08fa0639e208d9df336fc0bed341f5132a6af9), [declined](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
 | A veto looks like a raise | `contracts/test/veto.test.ts` |

@@ -22,7 +22,7 @@ const EYES = ['You', 'Them', 'People between', 'Everyone else'];
 
 const QUESTIONS: [string, string][] = [
   ['Do I need money to pay someone?', 'No. When you pay, nothing leaves your wallet. You owe the friend who vouches for you, and that friend owes the next person along. Each of you settles up later with someone you know.'],
-  ['What if someone never pays me back?', 'The most you can lose is the limit you set for them. Vouch keeps the record, but it can’t make anyone pay, so only vouch for people you know. You can remind them, and stop vouching so they can’t owe you more. If their payment passed through you, you still owe the next person.'],
+  ['What if someone never pays me back?', 'The most you can lose is the limit you set for them. Vouch keeps the record, but it can’t make anyone pay, so only vouch for people you know. You can choose a date to be paid by, send reminders, and stop vouching so they can’t owe you more. If their payment passed through you, you still owe the next person.'],
   ['What happens when I stop vouching for someone?', 'You can do it on their page at any time. They can’t run up any new debt with you, and what they already owe stays. Everyone else sees only that you changed something, not whether you raised the limit, lowered it or ended it.'],
   ['Do people in the middle need to do anything?', 'No. A payment passes through them by itself, as long as it fits the limits they already set.'],
   ['How do we settle up?', 'Send confidential USDC from the app, so nobody else sees the amount. Or pay in cash, and the person you owe takes it off your debt.'],

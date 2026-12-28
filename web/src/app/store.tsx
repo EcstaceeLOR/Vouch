@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Address, Hex } from 'viem';
 import { shortAddress } from '../format.ts';
+import { clearedSince, nameDay, type Ask, type LiveAsk } from '../vouch/asks.ts';
 import { isZero, readAttempts, readBalance, readPeople, type Person } from '../vouch/contract.ts';
 import { news } from '../vouch/history.ts';
 import { useHidden, useNames, useNotes } from '../vouch/names.ts';
 import { allowReading, canRead, forgetPermissions, publicClient, reveal, type Sealed, type Session, type Values } from '../zama/client.ts';
-import { CUSDC, VOUCH } from '../zama/config.ts';
+import { CUSDC, REMINDERS, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
 import { useHistory } from './useHistory.ts';
 
@@ -92,7 +93,8 @@ function useStoreState(session: Session) {
       ...(people ?? []).flatMap((p) => (p.youVouch ? [p.owesYou, p.youOwe, p.yourLimit] : [p.owesYou, p.youOwe])),
       ...(mine ?? []).flatMap((e) => [e.ok, e.amount]),
     ].map((handle): Sealed => ({ handle, contract: VOUCH }));
-    const wanted = [...vouch, ...(balance ? [{ handle: balance, contract: CUSDC }] : [])]
+    const dates = (people ?? []).flatMap((p) => [p.theyAsked.payBy, p.youAsked.payBy]).map((handle): Sealed => ({ handle, contract: REMINDERS }));
+    const wanted = [...vouch, ...dates, ...(balance ? [{ handle: balance, contract: CUSDC }] : [])]
       .filter(({ handle }) => !isZero(handle) && !(handle in values) && !pending.current.has(handle));
     if (!wanted.length) return;
     wanted.forEach((w) => pending.current.add(w.handle));
@@ -144,7 +146,37 @@ function useStoreState(session: Session) {
     vouchers.current = new Set([...(vouchers.current ?? []), ...now]);
   }, [people, nameOf, notify]);
 
+  /** Only what still matters: once a debt has been paid, whatever was asked about it no longer counts. */
+  const live = useCallback((ask: Ask, debtor: Address, creditor: Address, owed: bigint | undefined): LiveAsk => {
+    const counts = (at: number) => at > 0 && owed !== undefined && owed > 0n && !clearedSince(mine ?? [], debtor, creditor, owed, at, amount);
+    const day = counts(ask.dateSetAt) ? amount(ask.payBy) : 0n;
+    return { day: day === undefined ? undefined : Number(day) || null, remindedAt: counts(ask.remindedAt) ? ask.remindedAt : null };
+  }, [mine, amount]);
+  const theyAsked = useCallback((p: Person) => live(p.theyAsked, me, p.address, amount(p.youOwe)), [live, amount, me]);
+  const youAsked = useCallback((p: Person) => live(p.youAsked, p.address, me, amount(p.owesYou)), [live, amount, me]);
+
+  // Say so when someone you owe asks to be paid while the app is open. Without a debt it isn't worth a message.
+  const asked = useRef<Map<Address, { date: number; reminder: number }> | null>(null);
+  useEffect(() => {
+    if (!people) return;
+    const first = !asked.current;
+    asked.current ??= new Map();
+    for (const p of people) {
+      const told = asked.current.get(p.address) ?? { date: 0, reminder: 0 };
+      const { dateSetAt: date, remindedAt: reminder } = p.theyAsked;
+      if (first) asked.current.set(p.address, { date, reminder });
+      else if ((date > told.date || reminder > told.reminder) && standing(p, amount).known) {
+        const now = theyAsked(p);
+        if (now.day === undefined) continue; // Still being decrypted.
+        if (date > told.date && now.day) notify(`${nameOf(p.address)} asked to be paid by ${nameDay(now.day)}`);
+        if (reminder > told.reminder && now.remindedAt) notify(`${nameOf(p.address)} reminded you to settle up`);
+        asked.current.set(p.address, { date, reminder });
+      }
+    }
+  }, [people, amount, theyAsked, nameOf, notify]);
+
   return {
+    theyAsked, youAsked,
     session, me, people, mine, fees, attempts, offline, access, readProblem, toasts,
     hasOlder, loadOlder, balance: amount(balance), amount, answer,
     refresh, unlock, lock, notify, names, nameOf, rename,

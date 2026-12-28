@@ -2,6 +2,7 @@ import { ChevronRight } from 'lucide-react';
 import { dayOf, timeOf, usdc } from '../format.ts';
 import { linkTo } from '../router.ts';
 import { Avatar, Cover } from '../ui/kit.tsx';
+import { describeDue, isLate } from '../vouch/asks.ts';
 import type { Person } from '../vouch/contract.ts';
 import { describe, describePublic, isBetween, type Entry } from '../vouch/history.ts';
 import { standing, useStore } from './store.tsx';
@@ -13,8 +14,10 @@ export function Gauge({ used, limit }: { used: bigint; limit: bigint }) {
 }
 
 export function PersonRow({ person }: { person: Person }) {
-  const { amount, nameOf, names } = useStore();
+  const { amount, nameOf, names, theyAsked, youAsked } = useStore();
   const s = standing(person, amount);
+  const day = theyAsked(person).day || youAsked(person).day;
+  const due = day ? <> · <span className={isLate(day) ? 'late' : ''}>{describeDue(day)}</span></> : null;
   const vouching = person.youVouch && s.limit !== 0n;
   const link = vouching && person.theyVouch ? 'You vouch for each other' : vouching ? 'You vouch for them' : person.theyVouch ? 'Vouches for you' : 'No longer vouching';
   return (
@@ -23,7 +26,7 @@ export function PersonRow({ person }: { person: Person }) {
         <Avatar address={person.address} name={names[person.address]} />
         <span className="row-main">
           <strong>{nameOf(person.address)}</strong>
-          {s.known && s.owesYou! > 0n && s.limit ? <><Gauge used={s.owesYou!} limit={s.limit} /><small>of your {usdc(s.limit)} limit</small></> : <small>{link}</small>}
+          {s.known && s.owesYou! > 0n && s.limit ? <><Gauge used={s.owesYou!} limit={s.limit} /><small>of your {usdc(s.limit)} limit{due}</small></> : <small>{link}{due}</small>}
         </span>
         <span className="row-end">
           {!s.known ? <Cover /> : s.owesYou! > 0n ? <><strong className="in">{usdc(s.owesYou!)}</strong><small>owes you</small></>

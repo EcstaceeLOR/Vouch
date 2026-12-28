@@ -1,0 +1,99 @@
+import { Share2 } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { usdc } from '../format.ts';
+import { shareable } from '../router.ts';
+import { CopyButton, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
+import { fromField, nameDay, today, toField, waitToRemind } from '../vouch/asks.ts';
+import { remind, setDate, type Person } from '../vouch/contract.ts';
+import { earlyForDates } from '../zama/client.ts';
+import { useStore } from './store.tsx';
+
+const PICKS = [['In a week', 7], ['In 2 weeks', 14], ['In a month', 30]] as const;
+/** Two years is enough for a loan between friends, and stops a mistyped year. */
+const FURTHEST = 730;
+
+/** Chooses the day someone should pay by. */
+export function DateSheet({ person, name, day, onClose }: { person: Person; name: string; day: number | null; onClose: () => void }) {
+  const { session, notify, refresh } = useStore();
+  const now = today();
+  const [text, setText] = useState(toField(day !== null && day >= now ? day : now + PICKS[1][1]));
+  const { step, busy, problem, setProblem, run } = useTask<Stage>();
+  const chosen = fromField(text);
+  const fine = chosen !== null && chosen >= now && chosen <= now + FURTHEST;
+
+  // Encrypting takes a while, so it starts before the button is pressed.
+  useEffect(() => {
+    if (!fine) return;
+    const t = setTimeout(() => earlyForDates.prepare(session, BigInt(chosen)), 700);
+    return () => clearTimeout(t);
+  }, [session.address, chosen, fine]);
+
+  const save = async (to: number) => {
+    if (!(await run('encrypting', (on) => setDate(session, person.address, to, on)))) return;
+    refresh();
+    notify(to ? `You asked ${name} to pay by ${nameDay(to)}` : `${name} no longer has a date to pay by`);
+    onClose();
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    fine ? save(chosen) : setProblem('Choose a day from today on, up to two years ahead.');
+  };
+  return (
+    <Sheet title={`When should ${name} pay you?`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={['encrypting', 'confirming', 'sending']} now={step} what="date" /> : (
+        <form className="stack" onSubmit={submit}>
+          <div className="picks" role="group" aria-label="Quick choices">
+            {PICKS.map(([label, days]) => (
+              <button key={label} type="button" aria-pressed={chosen === now + days} onClick={() => setText(toField(now + days))}>{label}</button>
+            ))}
+          </div>
+          <label className="field"><span>Pay by</span><input type="date" required min={toField(now)} max={toField(now + FURTHEST)} value={text} onChange={(e) => setText(e.target.value)} /></label>
+          <p>This covers everything {name} owes you now. It’s a request, so nothing is taken from them if they miss it.</p>
+          <p className="fine">Only you and {name} can read the date. Everyone can see that you set one.</p>
+          <Problem text={problem} />
+          <button className="primary block">Save date</button>
+          {day !== null && <button type="button" className="quiet block" onClick={() => save(0)}>Remove the date</button>}
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+/** Leaves a reminder in the other person's app, and offers a message to send them outside it. */
+export function RemindSheet({ person, name, named, owed, day, onClose }: {
+  person: Person; name: string; named: boolean; owed: bigint; day: number | null; onClose: () => void;
+}) {
+  const { session, notify, refresh } = useStore();
+  const { step, busy, problem, run } = useTask<Stage>();
+  const wait = waitToRemind(person.youAsked.remindedAt);
+  const by = day === null ? '' : ` by ${nameDay(day)}`;
+  const message = `Hi${named ? ` ${name}` : ''}, you owe me ${usdc(owed)} on Vouch. Could you pay me back${by}? You can settle up here:`;
+  const url = shareable({ page: 'person', address: session.address });
+
+  const send = async () => {
+    if (!(await run('confirming', (on) => remind(session, person.address, on)))) return;
+    refresh();
+    notify(`You reminded ${name}`);
+    onClose();
+  };
+  return (
+    <Sheet title={`Remind ${name}`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={['confirming', 'sending']} now={step} /> : (
+        <div className="stack">
+          <p>The next time they open Vouch, they’ll see that you’d like to be paid {usdc(owed)}{by}.</p>
+          <Problem text={problem} />
+          {wait > 0 ? <p className="notice">You already reminded them in the last day. You can send another in {wait > 5_400 ? `${Math.round(wait / 3_600)} hours` : 'about an hour'}.</p>
+            : <button type="button" className="primary block" onClick={send}>Send reminder</button>}
+          <p className="fine">Everyone can see that you sent a reminder, but not the amount or the date.</p>
+          <hr />
+          <p>Vouch can’t reach them while it’s closed, so you can message them yourself too. Nobody else sees that.</p>
+          <blockquote>{message}</blockquote>
+          <div className="inline">
+            <CopyButton text={`${message} ${url}`} label="Copy message" />
+            {'share' in navigator && <button type="button" onClick={() => navigator.share({ text: message, url }).catch(() => {})}><Share2 aria-hidden="true" /> Send</button>}
+          </div>
+        </div>
+      )}
+    </Sheet>
+  );
+}

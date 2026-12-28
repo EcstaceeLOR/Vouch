@@ -1,7 +1,7 @@
 import type { ZamaSDK } from '@zama-fhe/sdk';
 import { createPublicClient, createWalletClient, custom, fallback, http, type Address, type EIP1193Provider, type Hex } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { BACKUP_RPC_URL, CUSDC, RPC_URL, VOUCH } from './config.ts';
+import { BACKUP_RPC_URL, CUSDC, REMINDERS, RPC_URL, VOUCH } from './config.ts';
 import { createEarly } from './early.ts';
 import { connectionTrouble, retry } from './retry.ts';
 
@@ -70,18 +70,21 @@ async function encryptOnce(s: Session, amount: bigint, contractAddress: Address)
   return { handle: encryptedValues[0]!, proof: inputProof };
 }
 
-/** One signature covers both contracts, so people are asked once rather than for every number. */
+/** One signature covers every contract, so people are asked once rather than for every number. */
+const READABLE = [CUSDC, VOUCH, REMINDERS];
 export async function allowReading(s: Session) {
-  await (await getSdk(s.provider, s.address)).permits.grantPermit([CUSDC, VOUCH]);
+  await (await getSdk(s.provider, s.address)).permits.grantPermit(READABLE);
 }
 
 /** Whether that signature is already saved on this device. Never opens the wallet. */
-export const canRead = async (s: Session) => (await getSdk(s.provider, s.address)).permits.hasPermit([CUSDC, VOUCH]);
+export const canRead = async (s: Session) => (await getSdk(s.provider, s.address)).permits.hasPermit(READABLE);
 
 /** Amounts for the Vouch contract, encrypted ahead of time where possible. */
 export const early = createEarly((s: Session, amount: bigint) => encryptAmount(s, amount, VOUCH));
 /** The same for the token, because an encrypted amount only works in the contract it was made for. */
 export const earlyForToken = createEarly((s: Session, amount: bigint) => encryptAmount(s, amount, CUSDC));
+/** And for dates, which are numbers of days. */
+export const earlyForDates = createEarly((s: Session, day: bigint) => encryptAmount(s, day, REMINDERS));
 
 /** Zama's service reads at most 2,048 encrypted bits per request, and each amount uses 64. */
 const PER_REQUEST = 30;

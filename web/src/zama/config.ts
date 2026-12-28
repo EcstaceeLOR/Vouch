@@ -12,6 +12,12 @@ const configured: string | undefined = import.meta.env.VITE_VOUCH_ADDRESS;
 export const VOUCH: Address =
   configured && isAddress(configured) ? configured : '0x8b4c428F742301c731155fa7f14a39fCa96C70ff';
 
+const configuredReminders: string | undefined = import.meta.env.VITE_REMINDERS_ADDRESS;
+
+/** Works next to Vouch: the dates people would like to be paid by, and their reminders. */
+export const REMINDERS: Address =
+  configuredReminders && isAddress(configuredReminders) ? configuredReminders : '0xb4c857353387560DbE5e63ad45fb507F931973DE';
+
 export const RPC_URL: string = import.meta.env.VITE_BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org';
 
 /** Used when the first one doesn't answer. */

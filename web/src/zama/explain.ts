@@ -17,6 +17,8 @@ const REFUSALS: Record<string, string> = {
   InvalidRoute: 'That route doesn’t work any more. Look for a route again.',
   NotConnected: 'Two people on this route aren’t connected. Look for a route again.',
   TooManyAttempts: 'You’ve used all your payment attempts for now. You get more within a day.',
+  TooSoon: 'You reminded them less than a day ago. Wait until tomorrow to send another.',
+  NeverVouched: 'You can only ask someone you’ve vouched for.',
   HttpRequestError: 'The network didn’t answer. Check your internet connection and try again.',
   TimeoutError: 'The network took too long to answer. Check your internet connection and try again.',
   ChainMismatchError: 'Your wallet is on a different network. Switch to BSC testnet and try again.',
