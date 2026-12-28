@@ -189,6 +189,7 @@ function StopSheet({ address, name, debt, onClose }: { address: Address; name: s
 function SettleSheet({ address, name, debt, onClose }: { address: Address; name: string; debt: bigint; onClose: () => void }) {
   const { session, balance, notify, refresh } = useStore();
   const [text, setText] = useState(plain(debt));
+  const [adding, setAdding] = useState(false);
   const { step, busy, problem, setProblem, run } = useTask<Stage>();
   const units = parseUsdc(text);
   const short = balance !== undefined && units !== null && balance < units;
@@ -202,6 +203,8 @@ function SettleSheet({ address, name, debt, onClose }: { address: Address; name:
     notify(`You settled ${usdc(units < debt ? units : debt)} with ${name}`);
     onClose();
   };
+  // Coming back here keeps the amount they typed.
+  if (adding && short) return <AddMoney missing={units - balance} onClose={() => setAdding(false)} />;
   return (
     <Sheet title={`Settle up with ${name}`} busy={busy} onClose={onClose}>
       {step ? <Stages all={['checking', ...WRITE]} now={step} /> : (
@@ -210,7 +213,7 @@ function SettleSheet({ address, name, debt, onClose }: { address: Address; name:
           <p>Sent as confidential USDC, so nobody else sees how much. Anything above the {usdc(debt)} you owe comes straight back.</p>
           {balance !== undefined && !short && <p className="fine">You have {usdc(balance)}.</p>}
           <Problem text={problem} />
-          {short ? <><p className="problem">You have {usdc(balance)}, which isn’t enough.</p><AddMoney /></> : <button className="primary block">Send {units ? usdc(units) : ''}</button>}
+          {short ? <><p className="problem">You have {usdc(balance)}, which isn’t enough.</p><button type="button" className="primary block" onClick={() => setAdding(true)}>Add test USDC</button></> : <button className="primary block">Send {units ? usdc(units) : ''}</button>}
         </form>
       )}
     </Sheet>
