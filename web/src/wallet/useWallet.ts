@@ -43,6 +43,8 @@ export function useWallet() {
   const [active, setActive] = useState<WalletOption | null>(null);
   const [address, setAddress] = useState<Address | null>(null);
   const [chainId, setChainId] = useState<number | null>(null);
+  // True while looking for the wallet used last time, so returning users don't see the welcome page flash.
+  const [restoring, setRestoring] = useState(() => recall() !== null);
 
   const attach = useCallback(async (option: WalletOption, ask: boolean) => {
     const accounts = await option.provider.request({ method: ask ? 'eth_requestAccounts' : 'eth_accounts' });
@@ -57,8 +59,13 @@ export function useWallet() {
   // Reconnect quietly to the wallet used last time. This never opens a wallet prompt.
   useEffect(() => {
     const last = !active && options.find((o) => o.id === recall());
-    if (last) attach(last, false).catch(() => {});
+    if (last) attach(last, false).catch(() => {}).finally(() => setRestoring(false));
   }, [options, active, attach]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setRestoring(false), 1_500);
+    return () => clearTimeout(t);
+  }, []);
 
   const disconnect = useCallback(() => {
     remember(null);
@@ -106,6 +113,7 @@ export function useWallet() {
     provider: active?.provider ?? null,
     walletName: active?.name ?? null,
     address,
+    restoring,
     onRightNetwork: chainId === bscTestnet.id,
     connect: (o: WalletOption) => attach(o, true),
     disconnect,
