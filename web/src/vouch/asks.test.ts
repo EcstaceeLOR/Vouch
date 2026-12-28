@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Address, Hex } from 'viem';
-import { clearedSince, describeDue, fromField, happened, nameDay, today, toField, waitToRemind } from './asks.ts';
+import { canCollect, clearedSince, dayIsOver, describeDue, fromField, happened, nameDay, today, toField, waitToRemind } from './asks.ts';
 import type { Entry } from './history.ts';
 
 const [buyer, maryam, kenny] = ['0xb1', '0xb2', '0xb3'] as [Address, Address, Address];
@@ -17,6 +17,14 @@ test('days are the same calendar day in every time zone', () => {
   assert.equal(today(new Date(2027, 0, 10, 23, 55)), 20_828);
   assert.equal(fromField(''), null);
   assert.equal(fromField('2027-13-40'), null);
+});
+
+test('nothing can be collected until the day has ended everywhere', () => {
+  const day = fromField('2027-01-10')!;
+  // The last place where a day ends is 12 hours behind UTC.
+  assert.equal(dayIsOver(day), Date.parse('2027-01-11T12:00:00Z') / 1000);
+  assert.equal(canCollect(day, dayIsOver(day) - 1), false);
+  assert.equal(canCollect(day, dayIsOver(day)), true);
 });
 
 test('says when a debt is due', () => {

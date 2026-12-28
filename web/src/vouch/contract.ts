@@ -1,15 +1,15 @@
 import { createWalletClient, custom, encodeAbiParameters, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, earlyForDates, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
-import { CUSDC, REMINDERS, USDC, VOUCH } from '../zama/config.ts';
+import { early, earlyForRepayments, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
+import { CUSDC, REPAYMENTS, USDC, VOUCH } from '../zama/config.ts';
 import { retry } from '../zama/retry.ts';
-import { cusdcAbi, remindersAbi, usdcAbi, vouchAbi } from './abi.ts';
-import type { Ask } from './asks.ts';
+import { cusdcAbi, repaymentsAbi, usdcAbi, vouchAbi } from './abi.ts';
+import type { Agreement, Ask } from './asks.ts';
 import type { Entry } from './history.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
-const reminders = { address: REMINDERS, abi: remindersAbi } as const;
+const repayments = { address: REPAYMENTS, abi: repaymentsAbi } as const;
 
 /** Anyone can vouch for anyone, so a stranger could fill up a list. Only this many are followed when finding a route. */
 const MAX_FOLLOWED = 40;
@@ -27,6 +27,9 @@ export interface Person {
   /** What each of you last asked the other for. */
   theyAsked: Ask;
   youAsked: Ask;
+  /** What each of you agreed the other may collect. */
+  theyAgreed: Agreement;
+  youAgreed: Agreement;
 }
 
 const vouchedFor = (a: Address) => publicClient.readContract({ ...contract, functionName: 'vouchedFor', args: [a] });
@@ -37,10 +40,13 @@ const debt = (debtor: Address, creditor: Address) =>
 const plainAsk = (a: { payBy: Hex; dateSetAt: bigint; remindedAt: bigint }): Ask =>
   ({ payBy: a.payBy, dateSetAt: Number(a.dateSetAt), remindedAt: Number(a.remindedAt) });
 
+const plainAgreement = (a: { most: Hex; payBy: Hex; agreedAt: bigint; active: boolean }): Agreement =>
+  ({ most: a.most, payBy: a.payBy, agreedAt: Number(a.agreedAt), active: a.active });
+
 export async function readPeople(me: Address): Promise<Person[]> {
   const [mine, theirs] = await Promise.all([vouchedFor(me), vouchedBy(me)]);
   const all = [...new Set([...mine, ...theirs])];
-  const asks = publicClient.readContract({ ...reminders, functionName: 'between', args: [me, all] });
+  const between = publicClient.readContract({ ...repayments, functionName: 'between', args: [me, all] });
   return Promise.all(
     all.map(async (address, i) => {
       const [yourLimit, owesYou, youOwe] = await Promise.all([
@@ -48,8 +54,12 @@ export async function readPeople(me: Address): Promise<Person[]> {
         debt(address, me),
         debt(me, address),
       ]);
-      const [theyAsked, youAsked] = (await asks).map((list) => plainAsk(list[i]!)) as [Ask, Ask];
-      return { address, youVouch: mine.includes(address), theyVouch: theirs.includes(address), yourLimit, owesYou, youOwe, theyAsked, youAsked };
+      const [theyAsked, youAsked, theyAgreed, youAgreed] = await between;
+      return {
+        address, youVouch: mine.includes(address), theyVouch: theirs.includes(address), yourLimit, owesYou, youOwe,
+        theyAsked: plainAsk(theyAsked[i]!), youAsked: plainAsk(youAsked[i]!),
+        theyAgreed: plainAgreement(theyAgreed[i]!), youAgreed: plainAgreement(youAgreed[i]!),
+      };
     }),
   );
 }
@@ -74,9 +84,16 @@ export async function readHistory(who: Address | null, start: number, end: numbe
   const range = [BigInt(start), BigInt(end)] as const;
   const [ids, found] = who ? await publicClient.readContract({ ...contract, functionName: 'historyOf', args: [who, ...range] })
     : [null, await publicClient.readContract({ ...contract, functionName: 'getEntries', args: range })];
-  return found.map((e, i) => ({
+  const entries = found.map((e, i): Entry => ({
     id: Number(ids?.[i] ?? start + i), kind: KINDS[e.kind]!, at: Number(e.at), people: [...e.people], amount: e.amount, ok: e.ok,
   }));
+  // Vouch records these as settled by the debtor. Only the repayments contract knows that the creditor did it.
+  const settled = entries.filter((e) => e.kind === 'settlement');
+  if (settled.length) {
+    const collected = await publicClient.readContract({ ...repayments, functionName: 'wereCollected', args: [settled.map((e) => BigInt(e.id))] });
+    settled.forEach((e, i) => { if (collected[i]) e.collected = true; });
+  }
+  return entries;
 }
 
 export async function readAttempts(me: Address): Promise<{ left: number; max: number }> {
@@ -211,9 +228,9 @@ export async function recordCash(s: Session, debtor: Address, amount: bigint, on
 export async function setDate(s: Session, debtor: Address, day: number, onStep: (step: Step) => void) {
   onStep('encrypting');
   await requireFeeMoney(s.address);
-  const { handle, proof } = await earlyForDates.take(s, BigInt(day));
+  const { handle, proof } = await earlyForRepayments.take(s, BigInt(day));
   const { request } = await publicClient.simulateContract({
-    ...reminders, account: s.address, functionName: 'setDate', args: [debtor, handle, proof],
+    ...repayments, account: s.address, functionName: 'setDate', args: [debtor, handle, proof],
   });
   await submit(s, request as Write, onStep);
 }
@@ -222,8 +239,60 @@ export async function setDate(s: Session, debtor: Address, day: number, onStep: 
 export async function remind(s: Session, debtor: Address, onStep: (step: Step) => void) {
   onStep('confirming');
   await requireFeeMoney(s.address);
-  const { request } = await publicClient.simulateContract({ ...reminders, account: s.address, functionName: 'remind', args: [debtor] });
+  const { request } = await publicClient.simulateContract({ ...repayments, account: s.address, functionName: 'remind', args: [debtor] });
   await submit(s, request as Write, onStep);
+}
+
+/** How long the token lets the repayments contract move money. Always the same, because it's public and would give away the date. */
+const PERMISSION = 3 * 365 * 86_400;
+
+/**
+ * Lets a creditor collect up to `most` after the date they asked for. The token needs to allow it once first, which is
+ * one permission for everyone: without an agreement the contract can't use it.
+ */
+export async function agree(s: Session, creditor: Address, payBy: Hex, most: bigint, onStep: (step: Step | 'allowing') => void) {
+  onStep('encrypting');
+  await requireFeeMoney(s.address);
+  const token = { address: CUSDC, abi: cusdcAbi } as const;
+  const { handle, proof } = await earlyForRepayments.take(s, most);
+  if (!(await publicClient.readContract({ ...token, functionName: 'isOperator', args: [s.address, REPAYMENTS] }))) {
+    onStep('allowing');
+    const { request } = await publicClient.simulateContract({
+      ...token, account: s.address, functionName: 'setOperator', args: [REPAYMENTS, Math.floor(Date.now() / 1000) + PERMISSION],
+    });
+    await submit(s, request as Write, () => {});
+  }
+  const { request } = await publicClient.simulateContract({
+    ...repayments, account: s.address, functionName: 'agree', args: [creditor, payBy, handle, proof],
+  });
+  await submit(s, request as Write, onStep);
+}
+
+/** Ends an agreement at once. */
+export async function stopAgreement(s: Session, creditor: Address, onStep: (step: Step) => void) {
+  onStep('confirming');
+  await requireFeeMoney(s.address);
+  const { request } = await publicClient.simulateContract({ ...repayments, account: s.address, functionName: 'stop', args: [creditor] });
+  await submit(s, request as Write, onStep);
+}
+
+/** Collects what a debtor agreed to. Returns how much arrived: zero if they don't have enough, undefined if it couldn't be read yet. */
+export async function collect(s: Session, debtor: Address, amount: bigint, onStep: (step: Step | 'reading') => void): Promise<bigint | undefined> {
+  onStep('encrypting');
+  await requireFeeMoney(s.address);
+  const { handle, proof } = await earlyForRepayments.take(s, amount);
+  const { request } = await publicClient.simulateContract({
+    ...repayments, account: s.address, functionName: 'collect', args: [debtor, handle, proof],
+  });
+  const receipt = await submit(s, request as Write, onStep);
+  const [done] = parseEventLogs({ abi: repaymentsAbi, eventName: 'Collected', logs: receipt.logs });
+  if (!done) throw new Error('The collection event is missing from the receipt');
+  onStep('reading');
+  const entry = await publicClient.readContract({
+    ...contract, functionName: 'getEntry', args: [done.args.entryId], blockNumber: receipt.blockNumber,
+  });
+  // It worked either way, so not being able to read the amount yet isn't a problem to report.
+  return reveal(s, [{ handle: entry.amount, contract: VOUCH }], 8).then((v) => v[entry.amount] as bigint, () => undefined);
 }
 
 /** Mints test USDC and makes it confidential. Picks up where it left off if a step was cancelled. */

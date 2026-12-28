@@ -55,10 +55,11 @@ export function Problem({ text }: { text: string | null }) {
 }
 export const Spinner = () => <LoaderCircle className="spin" aria-hidden="true" />;
 
-export type Stage = Step | 'reading';
+export type Stage = Step | 'allowing' | 'reading';
 const STAGES: Record<Stage, [string, string]> = {
   checking: ['Check your balance', 'Your wallet may ask for a free signature.'],
   encrypting: ['Encrypt the amount', 'This happens on your device. The first time can take up to a minute.'],
+  allowing: ['Allow it in your wallet', 'You only do this once. Vouch can then move your confidential USDC, but only for what you agree to here.'],
   confirming: ['Confirm in your wallet', 'Your wallet shows scrambled data instead of the amount, because it’s encrypted.'],
   sending: ['Wait for the network', 'Usually a few seconds.'],
   reading: ['Read the result', 'It’s encrypted too, so opening it takes a few seconds.'],

@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Address, Hex } from 'viem';
 import { shortAddress } from '../format.ts';
-import { clearedSince, nameDay, type Ask, type LiveAsk } from '../vouch/asks.ts';
+import { clearedSince, nameDay, type Agreement, type Ask, type LiveAgreement, type LiveAsk } from '../vouch/asks.ts';
 import { isZero, readAttempts, readBalance, readPeople, type Person } from '../vouch/contract.ts';
 import { news } from '../vouch/history.ts';
 import { useHidden, useNames, useNotes } from '../vouch/names.ts';
 import { allowReading, canRead, forgetPermissions, publicClient, reveal, type Sealed, type Session, type Values } from '../zama/client.ts';
-import { CUSDC, REMINDERS, VOUCH } from '../zama/config.ts';
+import { CUSDC, REPAYMENTS, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
 import { useHistory } from './useHistory.ts';
 
@@ -31,6 +31,7 @@ function useStoreState(session: Session) {
   const [readProblem, setReadProblem] = useState<string | null>(null);
   const [tries, setTries] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
+  const [, setMinute] = useState(0);
   const [names, rename] = useNames();
   const [notes, saveNote] = useNotes(me);
   const [hidden, saveHidden] = useHidden(me);
@@ -44,6 +45,8 @@ function useStoreState(session: Session) {
   }, []);
 
   const refresh = useCallback(async () => {
+    // Dates pass while nothing else changes, so the screens are redrawn once a minute anyway.
+    setMinute(Math.floor(Date.now() / 60_000));
     try {
       const [folk, bnb, left, held] = await Promise.all([
         readPeople(me), publicClient.getBalance({ address: me }), readAttempts(me), readBalance(me), update(),
@@ -93,8 +96,9 @@ function useStoreState(session: Session) {
       ...(people ?? []).flatMap((p) => (p.youVouch ? [p.owesYou, p.youOwe, p.yourLimit] : [p.owesYou, p.youOwe])),
       ...(mine ?? []).flatMap((e) => [e.ok, e.amount]),
     ].map((handle): Sealed => ({ handle, contract: VOUCH }));
-    const dates = (people ?? []).flatMap((p) => [p.theyAsked.payBy, p.youAsked.payBy]).map((handle): Sealed => ({ handle, contract: REMINDERS }));
-    const wanted = [...vouch, ...dates, ...(balance ? [{ handle: balance, contract: CUSDC }] : [])]
+    const terms = (people ?? []).flatMap((p) => [p.theyAsked.payBy, p.youAsked.payBy, ...[p.theyAgreed, p.youAgreed].flatMap((a) => (a.active ? [a.most, a.payBy] : []))])
+      .map((handle): Sealed => ({ handle, contract: REPAYMENTS }));
+    const wanted = [...vouch, ...terms, ...(balance ? [{ handle: balance, contract: CUSDC }] : [])]
       .filter(({ handle }) => !isZero(handle) && !(handle in values) && !pending.current.has(handle));
     if (!wanted.length) return;
     wanted.forEach((w) => pending.current.add(w.handle));
@@ -155,6 +159,26 @@ function useStoreState(session: Session) {
   const theyAsked = useCallback((p: Person) => live(p.theyAsked, me, p.address, amount(p.youOwe)), [live, amount, me]);
   const youAsked = useCallback((p: Person) => live(p.youAsked, p.address, me, amount(p.owesYou)), [live, amount, me]);
 
+  /** What a creditor may still collect. Null when there's no agreement that holds, and undefined while it's covered. */
+  const agreed = useCallback((a: Agreement, ask: Ask, owed: bigint | undefined): LiveAgreement | null | undefined => {
+    if (!a.agreedAt || !a.active || owed === 0n) return null;
+    const [most, then, now] = [amount(a.most), amount(a.payBy), amount(ask.payBy)];
+    if (owed === undefined || most === undefined || then === undefined || now === undefined) return undefined;
+    // The contract waits for both dates, so the creditor can put it off but not bring it forward.
+    return most ? { day: Number(then > now ? then : now), most: most < owed ? most : owed } : null;
+  }, [amount]);
+  const theyAgreed = useCallback((p: Person) => agreed(p.theyAgreed, p.youAsked, amount(p.owesYou)), [agreed, amount]);
+  const youAgreed = useCallback((p: Person) => agreed(p.youAgreed, p.theyAsked, amount(p.youOwe)), [agreed, amount]);
+
+  // Say so when someone agrees that you can collect.
+  const agreements = useRef<Map<Address, number> | null>(null);
+  useEffect(() => {
+    if (!people) return;
+    const before = agreements.current;
+    if (before) people.filter((p) => p.theyAgreed.agreedAt > (before.get(p.address) ?? 0)).forEach((p) => notify(`${nameOf(p.address)} agreed that you can collect what they owe you`));
+    agreements.current = new Map(people.map((p) => [p.address, Math.max(p.theyAgreed.agreedAt, before?.get(p.address) ?? 0)]));
+  }, [people, nameOf, notify]);
+
   // Say so when someone you owe asks to be paid while the app is open. Without a debt it isn't worth a message.
   const asked = useRef<Map<Address, { date: number; reminder: number }> | null>(null);
   useEffect(() => {
@@ -176,7 +200,7 @@ function useStoreState(session: Session) {
   }, [people, amount, theyAsked, nameOf, notify]);
 
   return {
-    theyAsked, youAsked,
+    theyAsked, youAsked, theyAgreed, youAgreed,
     session, me, people, mine, fees, attempts, offline, access, readProblem, toasts,
     hasOlder, loadOlder, balance: amount(balance), amount, answer,
     refresh, unlock, lock, notify, names, nameOf, rename,

@@ -19,6 +19,8 @@ const REFUSALS: Record<string, string> = {
   TooManyAttempts: 'You’ve used all your payment attempts for now. You get more within a day.',
   TooSoon: 'You reminded them less than a day ago. Wait until tomorrow to send another.',
   NeverVouched: 'You can only ask someone you’ve vouched for.',
+  DateChanged: 'The date changed while this was open, so nothing was agreed. Close this and check the new date.',
+  NotAgreed: 'This agreement has ended, so nothing was collected. They can agree again on their side.',
   HttpRequestError: 'The network didn’t answer. Check your internet connection and try again.',
   TimeoutError: 'The network took too long to answer. Check your internet connection and try again.',
   ChainMismatchError: 'Your wallet is on a different network. Switch to BSC testnet and try again.',

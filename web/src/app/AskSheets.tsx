@@ -5,7 +5,7 @@ import { shareable } from '../router.ts';
 import { CopyButton, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
 import { fromField, nameDay, today, toField, waitToRemind } from '../vouch/asks.ts';
 import { remind, setDate, type Person } from '../vouch/contract.ts';
-import { earlyForDates } from '../zama/client.ts';
+import { earlyForRepayments } from '../zama/client.ts';
 import { useStore } from './store.tsx';
 
 const PICKS = [['In a week', 7], ['In 2 weeks', 14], ['In a month', 30]] as const;
@@ -13,7 +13,7 @@ const PICKS = [['In a week', 7], ['In 2 weeks', 14], ['In a month', 30]] as cons
 const FURTHEST = 730;
 
 /** Chooses the day someone should pay by. */
-export function DateSheet({ person, name, day, onClose }: { person: Person; name: string; day: number | null; onClose: () => void }) {
+export function DateSheet({ person, name, day, agreed, onClose }: { person: Person; name: string; day: number | null; agreed: boolean; onClose: () => void }) {
   const { session, notify, refresh } = useStore();
   const now = today();
   const [text, setText] = useState(toField(day !== null && day >= now ? day : now + PICKS[1][1]));
@@ -24,7 +24,7 @@ export function DateSheet({ person, name, day, onClose }: { person: Person; name
   // Encrypting takes a while, so it starts before the button is pressed.
   useEffect(() => {
     if (!fine) return;
-    const t = setTimeout(() => earlyForDates.prepare(session, BigInt(chosen)), 700);
+    const t = setTimeout(() => earlyForRepayments.prepare(session, BigInt(chosen)), 700);
     return () => clearTimeout(t);
   }, [session.address, chosen, fine]);
 
@@ -48,7 +48,8 @@ export function DateSheet({ person, name, day, onClose }: { person: Person; name
             ))}
           </div>
           <label className="field"><span>Pay by</span><input type="date" required min={toField(now)} max={toField(now + FURTHEST)} value={text} onChange={(e) => setText(e.target.value)} /></label>
-          <p>This covers everything {name} owes you now. It’s a request, so nothing is taken from them if they miss it.</p>
+          {agreed ? <p>{name} agreed that you can collect after the old date. A later date gives them more time. An earlier one doesn’t let you collect sooner.</p>
+            : <p>This covers everything {name} owes you now. It’s a request, so nothing is taken from them unless they agree to let you collect it.</p>}
           <p className="fine">Only you and {name} can read the date. Everyone can see that you set one.</p>
           <Problem text={problem} />
           <button className="primary block">Save date</button>
