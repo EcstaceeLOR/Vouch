@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import type { Address } from 'viem';
 import { usdc } from '../format.ts';
 import type { Step } from '../vouch/contract.ts';
-import { explain } from '../zama/explain.ts';
+import { detailsOf, explain } from '../zama/explain.ts';
 
 /** Two circles that overlap. The overlap is what stays between two people. */
 export const Mark = () => (
@@ -48,7 +48,11 @@ export function useTask<S extends string = string>() {
   return { step, busy: step !== null, problem, setProblem, run };
 }
 
-export const Problem = ({ text }: { text: string | null }) => (text ? <p className="problem" role="alert">{text}</p> : null);
+export function Problem({ text }: { text: string | null }) {
+  const details = text && detailsOf(text);
+  if (!text) return null;
+  return <div className="problem" role="alert"><p>{text}</p>{details && <CopyButton text={details} label="Copy details" className="link" />}</div>;
+}
 export const Spinner = () => <LoaderCircle className="spin" aria-hidden="true" />;
 
 export type Stage = Step | 'reading';
@@ -60,8 +64,18 @@ const STAGES: Record<Stage, [string, string]> = {
   reading: ['Read the result', 'It’s encrypted too, so opening it takes a few seconds.'],
 };
 
+/** How long encrypting takes before it helps to say that the app hasn’t frozen. */
+const SLOW = 25_000;
+
 export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
   const at = all.indexOf(now);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    setSlow(false);
+    if (now !== 'encrypting') return;
+    const t = setTimeout(() => setSlow(true), SLOW);
+    return () => clearTimeout(t);
+  }, [now]);
   return (
     <ol className="stages">
       {all.map((s, i) => (
@@ -69,7 +83,7 @@ export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
           <span className="dot">{i < at ? <Check aria-hidden="true" /> : i === at ? <Spinner /> : null}</span>
           <div>
             <strong>{STAGES[s][0]}</strong>
-            {i === at && <p role="status">{STAGES[s][1]}</p>}
+            {i === at && <p role="status">{slow ? 'Still working. A slow connection makes this take longer, so keep this page open.' : STAGES[s][1]}</p>}
           </div>
         </li>
       ))}
