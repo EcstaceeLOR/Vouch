@@ -44,7 +44,7 @@ export function describe(e: Entry, me: Address, nameOf: NameOf, ok?: boolean): {
   if (isBetween(e, me)) {
     const at = e.people.indexOf(me);
     const title = `${nameOf(from)} ${ok ? 'paid' : ok === false ? 'tried to pay' : 'to'} ${nameOf(to)}`;
-    return { title, detail: ok ? `Through you: ${nameOf(e.people[at - 1]!)} owes you this, and you owe it to ${nameOf(e.people[at + 1]!)}` : 'Through you' };
+    return { title, detail: ok ? `Through you: raised what ${nameOf(e.people[at - 1]!)} owes you and what you owe ${nameOf(e.people[at + 1]!)}` : 'Through you' };
   }
   if (from === me) return { title: ok ? `You paid ${nameOf(to)}` : ok === false ? `You tried to pay ${nameOf(to)}` : `Payment to ${nameOf(to)}`, detail };
   return { title: ok ? `${nameOf(from)} paid you` : ok === false ? `${nameOf(from)} tried to pay you` : `Payment from ${nameOf(from)}`, detail };

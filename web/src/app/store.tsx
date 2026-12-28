@@ -31,8 +31,8 @@ function useStoreState(session: Session) {
   const [tries, setTries] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [names, rename] = useNames();
-  const [notes, saveNote] = useNotes();
-  const [hidden, saveHidden] = useHidden();
+  const [notes, saveNote] = useNotes(me);
+  const [hidden, saveHidden] = useHidden(me);
 
   const nameOf = useCallback((a: Address) => (a === me ? 'You' : names[a] ?? shortAddress(a)), [names, me]);
 
