@@ -48,6 +48,7 @@ contract Reminders is ZamaBscConfig {
     function setDate(address debtor, externalEuint64 encryptedDay, bytes calldata proof) external {
         _requireVouched(debtor);
         euint64 payBy = FHE.fromExternal(encryptedDay, proof);
+        FHE.allowThis(payBy); // Zama's service only opens a value for a contract that may use it too
         FHE.allow(payBy, msg.sender);
         FHE.allow(payBy, debtor);
         Ask storage ask = _asks[msg.sender][debtor];
