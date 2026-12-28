@@ -3,6 +3,7 @@ import { createPublicClient, createWalletClient, custom, fallback, http, type Ad
 import { bscTestnet } from 'viem/chains';
 import { BACKUP_RPC_URL, CUSDC, RPC_URL, VOUCH } from './config.ts';
 import { createEarly } from './early.ts';
+import { connectionTrouble, retry } from './retry.ts';
 
 export const publicClient = createPublicClient({
   chain: bscTestnet,
@@ -32,7 +33,8 @@ function getSdk(provider: EIP1193Provider, address: Address): Promise<ZamaSDK> {
         chains: [chains.bscTestnet],
         publicClient,
         walletClient,
-        relayers: { [chains.bscTestnet.id]: web() },
+        // The encryption worker is a few megabytes, and the default of 10 seconds is too short on a slow connection.
+        relayers: { [chains.bscTestnet.id]: web({ offloadTimeouts: { spawn: 90_000 } }) },
       }),
     );
   })();
@@ -49,8 +51,16 @@ export interface Session {
   address: Address;
 }
 
-/** Encrypts an amount so that only `contractAddress` can use it, and only when called by this wallet. */
-export async function encryptAmount(s: Session, amount: bigint, contractAddress: Address): Promise<{ handle: Hex; proof: Hex }> {
+/**
+ * Encrypts an amount so that only `contractAddress` can use it, and only when called by this wallet.
+ *
+ * This takes about 50 requests to several services. The library gets past a short drop by itself but gives up on a
+ * longer one, so this tries again. Files and keys it already has are not downloaded twice.
+ */
+export const encryptAmount = (s: Session, amount: bigint, contractAddress: Address) =>
+  retry(() => encryptOnce(s, amount, contractAddress), 5, 3_000, connectionTrouble);
+
+async function encryptOnce(s: Session, amount: bigint, contractAddress: Address): Promise<{ handle: Hex; proof: Hex }> {
   const sdk = await getSdk(s.provider, s.address);
   const { encryptedValues, inputProof } = await sdk.encrypt({
     values: [{ value: amount, type: 'euint64' }],
@@ -78,17 +88,6 @@ const PER_REQUEST = 30;
 /** A new result takes a few seconds to reach Zama's service, and looks like one of these until then. */
 const NOT_READY = new Set(['NO_CIPHERTEXT', 'NOT_ENTITLED', 'RELAYER_REQUEST_FAILED', 'DECRYPTION_FAILED']);
 
-/** Retries while `wait` says the problem should pass by itself. */
-export async function retry<T>(work: () => Promise<T>, attempts: number, pause: number, wait: (e: unknown) => boolean = () => true): Promise<T> {
-  for (let left = attempts; ; left--) {
-    try {
-      return await work();
-    } catch (e) {
-      if (left <= 1 || !wait(e)) throw e;
-      await new Promise((r) => setTimeout(r, pause));
-    }
-  }
-}
 const notReady = (e: unknown) => NOT_READY.has((e as { code?: string }).code ?? '');
 
 /** An encrypted value, and the contract that holds it. */
