@@ -27,7 +27,7 @@ const REFUSALS: Record<string, string> = {
 /** Wallets answer with these numbers. */
 const WALLET: Record<number, string> = {
   4001: MESSAGES.SIGNING_REJECTED!,
-  4100: 'Your wallet hasn’t given Vouch access to this account. Disconnect on the Wallet page, then connect again.',
+  4100: 'Your wallet hasn’t given Vouch access to this account. Disconnect on the Wallet page, then connect again and choose this account.',
   4900: 'Your wallet lost its connection to the network. Open your wallet, check that it’s working, and try again.',
   4901: 'Your wallet lost its connection to the network. Open your wallet, check that it’s working, and try again.',
   [-32002]: 'Your wallet already has a request open. Open the wallet to finish it.',
