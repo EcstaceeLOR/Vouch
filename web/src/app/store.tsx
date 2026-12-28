@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Address, Hex } from 'viem';
 import { shortAddress, usdc } from '../format.ts';
 import { countPayments, isZero, readAttempts, readBalance, readPayments, readPeople, type Payment, type Person } from '../vouch/contract.ts';
-import { useNames, useNotes } from '../vouch/names.ts';
+import { useHidden, useNames, useNotes } from '../vouch/names.ts';
 import { allowReading, canRead, forgetPermissions, publicClient, reveal, type Sealed, type Session, type Values } from '../zama/client.ts';
 import { CUSDC, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
@@ -33,6 +33,7 @@ function useStoreState(session: Session) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [names, rename] = useNames();
   const [notes, saveNote] = useNotes();
+  const [hidden, saveHidden] = useHidden();
 
   const nameOf = useCallback((a: Address) => (a === me ? 'You' : names[a] ?? shortAddress(a)), [names, me]);
 
@@ -155,12 +156,24 @@ function useStoreState(session: Session) {
     }
   }, [mine, access, answer, amount, nameOf, notify, me]);
 
+  // Say so when someone vouches for you while the app is open.
+  const vouchers = useRef<Set<Address> | null>(null);
+  useEffect(() => {
+    const now = people?.filter((p) => p.theyVouch).map((p) => p.address);
+    if (!now) return;
+    if (vouchers.current) now.filter((a) => !vouchers.current!.has(a)).forEach((a) => notify(`${nameOf(a)} now vouches for you`));
+    vouchers.current = new Set([...(vouchers.current ?? []), ...now]);
+  }, [people, nameOf, notify]);
+
   return {
     session, me, people, payments, mine, fees, attempts, offline, access, readProblem, toasts,
     hasOlder: first > 0, loadOlder, balance: amount(balance), amount, answer,
     refresh, unlock, lock, notify, names, nameOf, rename,
     noteOf: (id: number): string | undefined => notes[`${VOUCH}:${id}`],
     saveNote: (id: number, text: string) => saveNote(`${VOUCH}:${id}`, text),
+    /** Someone hidden comes back by themselves once there's money between you or you vouch for them. */
+    isHidden: (person: Person) => `${me}:${person.address}` in hidden && !matters(person, amount),
+    hide: (person: Address, yes: boolean) => saveHidden(`${me}:${person}`, yes ? '1' : ''),
   };
 }
 
@@ -183,4 +196,10 @@ export function standing(person: Person, amount: Store['amount']) {
   const youOwe = amount(person.youOwe);
   const known = owesYou !== undefined && youOwe !== undefined;
   return { owesYou, youOwe, known, limit: person.youVouch ? amount(person.yourLimit) : 0n };
+}
+
+/** Whether you vouch for someone, or there's money between you. Amounts that aren't unlocked yet don't count. */
+export function matters(person: Person, amount: Store['amount']) {
+  const { owesYou = 0n, youOwe = 0n, limit } = standing(person, amount);
+  return owesYou > 0n || youOwe > 0n || limit !== 0n;
 }

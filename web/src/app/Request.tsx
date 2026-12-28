@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { parseUsdc, usdc } from '../format.ts';
 import { AmountInput, Problem, Spinner } from '../ui/kit.tsx';
 import { ShareLink, YourName } from './share.tsx';
@@ -25,6 +25,9 @@ export function Request() {
   const declined = since.some((p) => answer(p.ok) === false);
   const other = since.find((p) => answer(p.ok) && amount(p.amount) !== undefined && amount(p.amount) !== asked?.amount);
 
+  // Saved at once, because people often leave this page without pressing a button.
+  useEffect(() => { if (paid && asked?.note) saveNote(paid.id, asked.note); }, [paid?.id]);
+
   if (paid && asked) {
     return (
       <section className="flow result" aria-live="polite">
@@ -33,8 +36,8 @@ export function Request() {
         <p className="figure">{usdc(asked.amount)}</p>
         {asked.note && <p>For {asked.note}</p>}
         <div className="stack tight">
-          <a className="button primary block" href="#/" onClick={() => saveNote(paid.id, asked.note)}>Done</a>
-          <button type="button" className="block" onClick={() => { saveNote(paid.id, asked.note); setAsked(null); setText(''); setNote(''); }}>New request</button>
+          <a className="button primary block" href="#/home">Done</a>
+          <button type="button" className="block" onClick={() => { setAsked(null); setText(''); setNote(''); }}>New request</button>
         </div>
       </section>
     );

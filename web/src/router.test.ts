@@ -11,6 +11,7 @@ test('payment and invite links survive a round trip', () => {
     { page: 'vouch', to, name: 'A/B?c=d' },
     { page: 'person', address: to },
     { page: 'home' },
+    { page: 'about' },
     { page: 'activity' },
   ];
   for (const r of routes) assert.deepEqual(parseRoute(linkTo(r)), r);
@@ -19,8 +20,8 @@ test('payment and invite links survive a round trip', () => {
 test('ignores anything in a link that is not valid', () => {
   assert.deepEqual(parseRoute('#/pay/0x123?amount=-5'), { page: 'pay', to: undefined, amount: undefined, note: undefined, name: undefined });
   assert.deepEqual(parseRoute('#/people/javascript:alert(1)'), { page: 'people' });
-  assert.deepEqual(parseRoute('#/nowhere'), { page: 'home' });
-  assert.deepEqual(parseRoute(''), { page: 'home' });
+  assert.deepEqual(parseRoute('#/nowhere'), { page: 'about' });
+  assert.deepEqual(parseRoute(''), { page: 'about' });
 });
 
 test('shortens long text in a link', () => {
