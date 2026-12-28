@@ -13,14 +13,14 @@ describe('who can see what', () => {
     await assert.rejects(t.dec(eve, h), /not authorized/i);
   });
 
-  it('hides debts and results from outsiders and from the middle of the route', async () => {
+  it('hides a payment from outsiders, and each debt from everyone but its two people', async () => {
     const t = await setup();
     const [ada, bola, chidi, eve] = t.wallets;
     await t.vouch(bola, chidi, usd(100));
     await t.vouch(ada, bola, usd(100));
     const { payment } = await t.pay(chidi, [bola, ada], usd(40));
     await assert.rejects(t.dec(eve, payment.amount), /not authorized/i);
-    await assert.rejects(t.decBool(bola, payment.ok), /not authorized/i);
+    await assert.rejects(t.decBool(eve, payment.ok), /not authorized/i);
     await assert.rejects(t.debt(bola, ada, chidi), /not authorized/i);
     await assert.rejects(t.debt(chidi, bola, ada), /not authorized/i);
   });

@@ -37,12 +37,13 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 |---|---|
 | A credit limit | Only the person who set it, not even the friend |
 | A debt | Only the debtor and the creditor |
-| A payment's amount and result | The payer and the payee |
-| Addresses, who vouched for whom, routes and timing | Everyone |
+| A payment's amount and result | The payer, the payee and the people it passed through |
+| How much was settled | The debtor and the creditor |
+| Addresses, who vouched for whom, routes, who settled with whom, and timing | Everyone |
 
 ### Known limits
 
-- People in the middle of a route can work out the amount that passed through them, because their own debts change by that amount.
+- People in the middle of a route can see the amount that passed through them. They would learn it anyway, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
 - Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
 - The code has not been audited. Use test tokens only.
@@ -101,6 +102,7 @@ The fee doesn't reveal the result either: on the same route, [an accepted paymen
 - **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
 - **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
+- **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.
 - **Automatic routes.** Vouch finds who a payment can go through, and offers another way if it's declined.
 - **Invite links** let a friend vouch for you in two steps.
 

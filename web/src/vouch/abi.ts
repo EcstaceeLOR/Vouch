@@ -2,14 +2,17 @@ import { parseAbi } from 'viem';
 
 /** The parts of contracts/contracts/Vouch.sol that the app uses. Encrypted values travel as 32-byte handles. */
 export const vouchAbi = parseAbi([
-  'struct Payment { address payer; address payee; uint64 at; uint8 hops; bytes32 amount; bytes32 ok; }',
+  'struct Entry { uint8 kind; uint64 at; address[] people; bytes32 amount; bytes32 ok; }',
   'function vouch(address friend, bytes32 encryptedLimit, bytes proof)',
   'function pay(address[] route, bytes32 encryptedAmount, bytes proof) returns (uint256 id)',
   'function forgive(address debtor, bytes32 encryptedAmount, bytes proof)',
   'function limitOf(address voucher, address friend) view returns (bytes32)',
   'function debtOf(address debtor, address creditor) view returns (bytes32)',
-  'function getPayment(uint256 id) view returns (Payment)',
-  'function paymentCount() view returns (uint256)',
+  'function getEntry(uint256 id) view returns (Entry)',
+  'function entryCount() view returns (uint256)',
+  'function getEntries(uint256 start, uint256 end) view returns (Entry[] entries)',
+  'function historyLength(address person) view returns (uint256)',
+  'function historyOf(address person, uint256 start, uint256 end) view returns (uint256[] ids, Entry[] entries)',
   'function vouchedFor(address voucher) view returns (address[])',
   'function vouchedBy(address friend) view returns (address[])',
   'function attemptsLeft(address payer) view returns (uint256)',
