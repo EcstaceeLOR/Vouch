@@ -3,13 +3,15 @@
 [![Contracts](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml)
 [![Web app](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml)
 
-**Pay through people who trust you. Nobody sees how much.**
+**Pay through people who trust you. The amounts stay encrypted.**
+
+![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.png)
 
 Vouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contract is live on BSC testnet. The web app runs locally and covers the whole flow: vouch, veto, pay, settle, and payment history. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: in development.** The contract is live on BSC testnet. The web app covers the whole flow: vouch, pay, request a payment, settle up and stop vouching. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
 
 ## The problem
 
@@ -89,13 +91,22 @@ Zama limits how much encrypted computing one transaction can do, measured in HCU
 
 The fee doesn't reveal the result either: on the same route, [an accepted payment](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc) and [a declined one](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) both used exactly 895,728 gas.
 
+## The app
+
+![The app's home screen: what you're owed, what you owe, your people with how much of each limit is used, and recent payments](docs/images/home.png)
+
+- **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
+- **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
+- **Automatic routes.** Vouch finds who a payment can go through, and offers another way if it's declined.
+- **Invite links** let a friend vouch for you in two steps.
+
 ## Run it locally
 
 You need Node.js 24 or later.
 
 ### Web app
 
-The guided demo works without a wallet. The other pages use the live contract, so they need a browser wallet with a little test BNB on BSC testnet.
+The app uses the live contract, so you need a browser wallet with a little test BNB on BSC testnet. New users see where to get some.
 
 ```sh
 git clone https://github.com/EcstaceeLOR/Vouch.git
@@ -134,7 +145,8 @@ In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To us
 | `contracts/test/` | Tests, grouped by topic |
 | `docs/PRIVACY.md` | Privacy and threat model |
 | `contracts/ignition/` | Deployment script and the record of the live deployment |
-| `web/src/demo/` | The guided demo and its rules, which copy the contract's |
+| `web/src/app/` | The app's screens and the live data behind them |
+| `web/src/landing/` | The public home page |
 | `web/src/vouch/` | Talking to the contract and finding routes |
 | `web/src/zama/` | Encrypting and decrypting in the browser |
 | `web/src/wallet/` | Connecting a wallet |

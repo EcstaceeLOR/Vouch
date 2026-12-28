@@ -61,15 +61,12 @@ export async function encryptAmount(s: Session, amount: bigint, contractAddress:
 }
 
 /** One signature covers both contracts, so people are asked once rather than for every number. */
-async function allowReading(sdk: ZamaSDK) {
-  await sdk.permits.grantPermit([CUSDC, VOUCH]);
+export async function allowReading(s: Session) {
+  await (await getSdk(s.provider, s.address)).permits.grantPermit([CUSDC, VOUCH]);
 }
 
-export async function revealBalance(s: Session): Promise<bigint> {
-  const sdk = await getSdk(s.provider, s.address);
-  await allowReading(sdk);
-  return retry(() => sdk.createToken(CUSDC).balanceOf(s.address), 6, 4_000, notReady);
-}
+/** Whether that signature is already saved on this device. Never opens the wallet. */
+export const canRead = async (s: Session) => (await getSdk(s.provider, s.address)).permits.hasPermit([CUSDC, VOUCH]);
 
 /** Amounts for the Vouch contract, encrypted ahead of time where possible. */
 export const early = createEarly((s: Session, amount: bigint) => encryptAmount(s, amount, VOUCH));
@@ -94,14 +91,21 @@ export async function retry<T>(work: () => Promise<T>, attempts: number, pause: 
 }
 const notReady = (e: unknown) => NOT_READY.has((e as { code?: string }).code ?? '');
 
-/** Reads values this wallet is allowed to see. Keys of the result are the handles that were passed in. */
-export async function reveal(s: Session, handles: Hex[], attempts = 1): Promise<Record<Hex, bigint | boolean>> {
+/** An encrypted value, and the contract that holds it. */
+export interface Sealed {
+  handle: Hex;
+  contract: Address;
+}
+export type Values = Record<Hex, bigint | boolean>;
+
+/** Reads values this wallet is allowed to see, keyed by handle. */
+export async function reveal(s: Session, sealed: Sealed[], attempts = 1): Promise<Values> {
   const sdk = await getSdk(s.provider, s.address);
-  await allowReading(sdk);
-  const wanted = [...new Set(handles)];
-  const values: Record<Hex, bigint | boolean> = {};
+  await allowReading(s);
+  const wanted = [...new Map(sealed.map((x) => [x.handle, x])).values()];
+  const values: Values = {};
   for (let i = 0; i < wanted.length; i += PER_REQUEST) {
-    const part = wanted.slice(i, i + PER_REQUEST).map((encryptedValue) => ({ encryptedValue, contractAddress: VOUCH }));
+    const part = wanted.slice(i, i + PER_REQUEST).map(({ handle, contract }) => ({ encryptedValue: handle, contractAddress: contract }));
     Object.assign(values, await retry(() => sdk.decryption.decryptValues(part), attempts, 4_000, notReady));
   }
   return values;

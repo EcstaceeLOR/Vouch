@@ -1,31 +1,30 @@
 import { useCallback, useState } from 'react';
-import type { Address } from 'viem';
-import { shortAddress } from '../format.ts';
 
-const KEY = 'vouch.names';
-type Names = Record<Address, string>;
-
-const load = (): Names => {
-  try {
-    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
-    return saved && typeof saved === 'object' ? (saved as Names) : {};
-  } catch {
-    return {};
-  }
-};
-
-/** Nicknames never leave this device, because a public name would say who knows whom. */
-export function useNames() {
-  const [names, setNames] = useState(load);
-  const rename = useCallback((address: Address, name: string) => {
+/** A small saved list that stays on this device. Used for things that would reveal too much in public. */
+function useSaved(key: string, maxLength: number) {
+  const load = (): Record<string, string> => {
+    try {
+      const saved: unknown = JSON.parse(localStorage.getItem(key) ?? '{}');
+      return saved && typeof saved === 'object' ? (saved as Record<string, string>) : {};
+    } catch {
+      return {};
+    }
+  };
+  const [saved, setSaved] = useState(load);
+  const save = useCallback((id: string, text: string) => {
     // Read again first, so two open tabs don't undo each other.
     const all = load();
-    const clean = name.trim().slice(0, 40);
-    if (clean) all[address] = clean;
-    else delete all[address];
-    try { localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* private window */ }
-    setNames(all);
-  }, []);
-  const nameOf = useCallback((address: Address) => names[address] ?? shortAddress(address), [names]);
-  return { names, nameOf, rename };
+    const clean = text.trim().slice(0, maxLength);
+    if (clean) all[id] = clean;
+    else delete all[id];
+    try { localStorage.setItem(key, JSON.stringify(all)); } catch { /* private window */ }
+    setSaved(all);
+  }, [key, maxLength]);
+  return [saved, save] as const;
 }
+
+/** Nicknames, by address. A public name would say who knows whom. */
+export const useNames = () => useSaved('vouch.names', 40);
+
+/** What each payment was for, by payment id. */
+export const useNotes = () => useSaved('vouch.notes', 80);

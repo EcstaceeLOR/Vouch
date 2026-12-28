@@ -1,0 +1,223 @@
+import { ArrowUpRight, Pencil } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import type { Address } from 'viem';
+import { parseUsdc, plain, shortAddress, usdc } from '../format.ts';
+import { linkTo } from '../router.ts';
+import { AmountInput, Avatar, CopyButton, Cover, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
+import { recordCash, setLimit, settle, type Person } from '../vouch/contract.ts';
+import { early, earlyForToken } from '../zama/client.ts';
+import { AddMoney } from './AddMoney.tsx';
+import { byDay, Gauge, PaymentRow, RowsLoading } from './bits.tsx';
+import { standing, useStore } from './store.tsx';
+import { useEarlyEncryption } from './useEarlyEncryption.ts';
+
+type Open = 'limit' | 'settle' | 'cash' | 'name' | null;
+
+export function PersonPage({ address }: { address: Address }) {
+  const { session, people, mine, amount, nameOf, names, access } = useStore();
+  const [open, setOpen] = useState<Open>(null);
+  const person = people?.find((p) => p.address === address);
+  const name = nameOf(address);
+  // Zero is worth having ready, because it's what stops new credit.
+  useEffect(() => { if (person?.youVouch) early.prepare(session, 0n); }, [person?.youVouch]);
+
+  if (people === null) return <RowsLoading />;
+  if (!person) {
+    return (
+      <div className="empty big">
+        <Avatar address={address} name={names[address]} size="l" />
+        <h1>{name}</h1>
+        <p>You and {name} aren’t connected yet.</p>
+        <a className="button primary" href={linkTo({ page: 'vouch', to: address })}>Vouch for them</a>
+      </div>
+    );
+  }
+
+  const s = standing(person, amount);
+  const between = mine?.filter((p) => p.payer === address || p.payee === address) ?? [];
+  const vouching = person.youVouch && s.limit !== 0n;
+  const close = () => setOpen(null);
+
+  return (
+    <>
+      <header className="who">
+        <Avatar address={address} name={names[address]} size="l" />
+        <div>
+          <h1>{name}</h1>
+          <div className="inline">
+            <CopyButton text={address} label={shortAddress(address)} className="link" />
+            <button type="button" className="link" onClick={() => setOpen('name')}><Pencil aria-hidden="true" /> {names[address] ? 'Rename' : 'Add a name'}</button>
+          </div>
+        </div>
+        <a className="button primary" href={linkTo({ page: 'pay', to: address })}><ArrowUpRight aria-hidden="true" /> Pay</a>
+      </header>
+
+      <section className="standing">
+        {!s.known ? <><h2>Between you</h2><p className="figure"><Cover wide /></p>{access === 'open' && <p className="fine" role="status">Updating…</p>}</>
+          : s.owesYou! > 0n ? (
+            <>
+              <h2>{name} owes you</h2>
+              <p className="figure in">{usdc(s.owesYou!)}</p>
+              <button type="button" onClick={() => setOpen('cash')}>They paid me another way</button>
+            </>
+          ) : s.youOwe! > 0n ? (
+            <>
+              <h2>You owe {name}</h2>
+              <p className="figure out">{usdc(s.youOwe!)}</p>
+              <button type="button" className="primary" onClick={() => setOpen('settle')}>Settle up</button>
+            </>
+          ) : <><h2>Between you</h2><p className="figure">Settled up</p></>}
+      </section>
+
+      <div className="columns even">
+        <section className="card pad">
+          <h2>Your limit for {name}</h2>
+          {vouching ? (
+            <>
+              <p className="figure small">{s.limit === undefined ? <Cover wide /> : usdc(s.limit)}</p>
+              {s.limit !== undefined && s.known && (
+                <><Gauge used={s.owesYou!} limit={s.limit} /><p className="fine">{usdc(s.limit > s.owesYou! ? s.limit - s.owesYou! : 0n)} left. Only you can see this limit.</p></>
+              )}
+              <button type="button" onClick={() => setOpen('limit')}>Change limit</button>
+            </>
+          ) : (
+            <>
+              <p>You’re not vouching for {name}, so they can’t owe you anything new.</p>
+              <button type="button" onClick={() => setOpen('limit')}>Vouch for {name}</button>
+            </>
+          )}
+        </section>
+        <section className="card pad">
+          <h2>Their limit for you</h2>
+          {person.theyVouch ? (
+            <><p className="figure small"><Cover wide sealed label="Hidden from you" /></p><p className="fine">{name} has set a limit for you. Only they can see it, and you can’t tell if it changes.</p></>
+          ) : (
+            <><p>{name} hasn’t vouched for you, so payments can’t go through them on credit.</p>
+              <CopyButton text={`${window.location.origin}${window.location.pathname}${linkTo({ page: 'vouch', to: session.address, name: names[session.address] })}`} label="Copy a link asking them" /></>
+          )}
+        </section>
+      </div>
+
+      {between.length > 0 && (
+        <section>
+          <header className="head"><h2>Payments between you</h2></header>
+          {byDay(between).map(([day, list]) => <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((p) => <PaymentRow key={p.id} payment={p} />)}</ul></div>)}
+        </section>
+      )}
+
+      {open === 'limit' && <LimitSheet person={person} name={name} limit={s.limit} onClose={close} />}
+      {open === 'settle' && <SettleSheet address={address} name={name} debt={s.youOwe!} onClose={close} />}
+      {open === 'cash' && <CashSheet address={address} name={name} debt={s.owesYou!} onClose={close} />}
+      {open === 'name' && <NameSheet address={address} onClose={close} />}
+    </>
+  );
+}
+
+const WRITE: Stage[] = ['encrypting', 'confirming', 'sending'];
+const BAD_AMOUNT = 'Enter an amount above $0, such as 40 or 40.50.';
+
+function LimitSheet({ person, name, limit, onClose }: { person: Person; name: string; limit: bigint | undefined; onClose: () => void }) {
+  const { session, notify, refresh } = useStore();
+  const vouching = person.youVouch && limit !== 0n;
+  const [text, setText] = useState(limit ? plain(limit) : '');
+  const { step, busy, problem, setProblem, run } = useTask<Stage>();
+  useEarlyEncryption(session, text);
+
+  const save = async (units: bigint) => {
+    if (!(await run('encrypting', (on) => setLimit(session, person.address, units, on)))) return;
+    refresh();
+    notify(units ? `Your limit for ${name} is now ${usdc(units)}` : `You stopped vouching for ${name}`);
+    onClose();
+  };
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const units = parseUsdc(text);
+    units ? save(units) : setProblem(BAD_AMOUNT);
+  };
+  return (
+    <Sheet title={vouching ? 'Change limit' : `Vouch for ${name}`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={WRITE} now={step} /> : (
+        <form className="stack" onSubmit={submit}>
+          <AmountInput label={`The most ${name} can owe you`} value={text} onChange={setText} focus />
+          <p>This is also the most you could lose if they never pay you back. Everyone can see that you made a change, but not what it was.</p>
+          <Problem text={problem} />
+          <button className="primary block">Save limit</button>
+          {vouching && <button type="button" className="quiet block" onClick={() => save(0n)}>Stop vouching for {name}</button>}
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+function SettleSheet({ address, name, debt, onClose }: { address: Address; name: string; debt: bigint; onClose: () => void }) {
+  const { session, balance, notify, refresh } = useStore();
+  const [text, setText] = useState(plain(debt));
+  const { step, busy, problem, setProblem, run } = useTask<Stage>();
+  const units = parseUsdc(text);
+  const short = balance !== undefined && units !== null && balance < units;
+  useEarlyEncryption(session, short ? '' : text, earlyForToken);
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!units) return setProblem(BAD_AMOUNT);
+    if (!(await run('checking', (on) => settle(session, address, units, on)))) return;
+    refresh();
+    notify(`You settled ${usdc(units < debt ? units : debt)} with ${name}`);
+    onClose();
+  };
+  return (
+    <Sheet title={`Settle up with ${name}`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={['checking', ...WRITE]} now={step} /> : (
+        <form className="stack" onSubmit={submit}>
+          <AmountInput label="Amount to send" value={text} onChange={setText} focus />
+          <p>Sent as confidential USDC, so nobody else sees how much. Anything above the {usdc(debt)} you owe comes straight back.</p>
+          {balance !== undefined && !short && <p className="fine">You have {usdc(balance)}.</p>}
+          <Problem text={problem} />
+          {short ? <><p className="problem">You have {usdc(balance)}, which isn’t enough.</p><AddMoney /></> : <button className="primary block">Send {units ? usdc(units) : ''}</button>}
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+function CashSheet({ address, name, debt, onClose }: { address: Address; name: string; debt: bigint; onClose: () => void }) {
+  const { session, notify, refresh } = useStore();
+  const [text, setText] = useState(plain(debt));
+  const { step, busy, problem, setProblem, run } = useTask<Stage>();
+  useEarlyEncryption(session, text);
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    const units = parseUsdc(text);
+    if (!units) return setProblem(BAD_AMOUNT);
+    if (!(await run('encrypting', (on) => recordCash(session, address, units, on)))) return;
+    refresh();
+    notify(`${usdc(units < debt ? units : debt)} taken off what ${name} owes you`);
+    onClose();
+  };
+  return (
+    <Sheet title={`${name} paid you another way`} busy={busy} onClose={onClose}>
+      {step ? <Stages all={WRITE} now={step} /> : (
+        <form className="stack" onSubmit={submit}>
+          <AmountInput label="How much they paid" value={text} onChange={setText} focus />
+          <p>Use this for cash or a bank transfer. It lowers what {name} owes you, and you can’t undo it.</p>
+          <Problem text={problem} />
+          <button className="primary block">Lower what they owe</button>
+        </form>
+      )}
+    </Sheet>
+  );
+}
+
+function NameSheet({ address, onClose }: { address: Address; onClose: () => void }) {
+  const { names, rename } = useStore();
+  const [text, setText] = useState(names[address] ?? '');
+  return (
+    <Sheet title="Name this person" onClose={onClose}>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); rename(address, text); onClose(); }}>
+        <label className="field"><span>Name</span><input autoFocus maxLength={40} value={text} onChange={(e) => setText(e.target.value)} /></label>
+        <p className="fine">Saved on this device only.</p>
+        <button className="primary block">Save name</button>
+      </form>
+    </Sheet>
+  );
+}

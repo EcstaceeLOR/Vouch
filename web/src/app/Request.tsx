@@ -1,0 +1,75 @@
+import { Check } from 'lucide-react';
+import { useState, type FormEvent } from 'react';
+import { parseUsdc, usdc } from '../format.ts';
+import { AmountInput, Problem, Spinner } from '../ui/kit.tsx';
+import { ShareLink, YourName } from './share.tsx';
+import { useStore } from './store.tsx';
+
+interface Asked {
+  amount: bigint;
+  note: string;
+  /** Payments up to this one were already there when the request was made. */
+  after: number;
+}
+
+/** Makes a payment link, then waits for the money. A seller can leave this open and see it turn to “Paid”. */
+export function Request() {
+  const { me, mine, payments, names, nameOf, amount, answer, access, saveNote } = useStore();
+  const [text, setText] = useState('');
+  const [note, setNote] = useState('');
+  const [problem, setProblem] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
+
+  const since = asked ? (mine ?? []).filter((p) => p.payee === me && p.id > asked.after) : [];
+  const paid = since.find((p) => answer(p.ok) && amount(p.amount) === asked?.amount);
+  const declined = since.some((p) => answer(p.ok) === false);
+  const other = since.find((p) => answer(p.ok) && amount(p.amount) !== undefined && amount(p.amount) !== asked?.amount);
+
+  if (paid && asked) {
+    return (
+      <section className="flow result" aria-live="polite">
+        <span className="seal yes"><Check aria-hidden="true" /></span>
+        <h1>{nameOf(paid.payer)} paid you</h1>
+        <p className="figure">{usdc(asked.amount)}</p>
+        {asked.note && <p>For {asked.note}</p>}
+        <div className="stack tight">
+          <a className="button primary block" href="#/" onClick={() => saveNote(paid.id, asked.note)}>Done</a>
+          <button type="button" className="block" onClick={() => { saveNote(paid.id, asked.note); setAsked(null); setText(''); setNote(''); }}>New request</button>
+        </div>
+      </section>
+    );
+  }
+  if (asked) {
+    return (
+      <section className="flow result">
+        <h1>Request {usdc(asked.amount)}</h1>
+        {asked.note && <p>For {asked.note}</p>}
+        <ShareLink route={{ page: 'pay', to: me, amount: asked.amount, note: asked.note || undefined, name: names[me] }} message={`Pay me ${usdc(asked.amount)} on Vouch`} label={`Code for a link to pay you ${usdc(asked.amount)}`} />
+        {declined && <p className="problem" role="status">A payment was tried and declined. Wait for one that goes through before you hand anything over.</p>}
+        {other && <p className="notice" role="status">{nameOf(other.payer)} paid you {usdc(amount(other.amount)!)}, not {usdc(asked.amount)}.</p>}
+        <p className="finding" role="status">{access === 'locked' ? 'Unlock your numbers above to see when you’ve been paid.' : <><Spinner /> Waiting for the payment. This page updates by itself.</>}</p>
+        <button type="button" className="quiet block" onClick={() => setAsked(null)}>Change the request</button>
+      </section>
+    );
+  }
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    const units = parseUsdc(text);
+    if (!units) return setProblem('Enter an amount above $0, such as 40 or 40.50.');
+    setProblem(null);
+    setAsked({ amount: units, note: note.trim(), after: payments?.[0]?.id ?? -1 });
+  };
+  return (
+    <section className="flow">
+      <form className="stack" onSubmit={submit}>
+        <h1>Request a payment</h1>
+        <AmountInput label="Amount" value={text} onChange={setText} focus />
+        <label className="field"><span>What it’s for <small>Optional</small></span><input maxLength={80} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} /></label>
+        <YourName />
+        <p className="fine">Anyone with the link can read these details, so only send it to the person paying you.</p>
+        <Problem text={problem} />
+        <button className="primary block" disabled={payments === null}>Create link</button>
+      </form>
+    </section>
+  );
+}
