@@ -1,13 +1,15 @@
 import { createWalletClient, custom, encodeAbiParameters, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
-import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
+import { early, earlyForDates, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
+import { CUSDC, REMINDERS, USDC, VOUCH } from '../zama/config.ts';
 import { retry } from '../zama/retry.ts';
-import { cusdcAbi, usdcAbi, vouchAbi } from './abi.ts';
+import { cusdcAbi, remindersAbi, usdcAbi, vouchAbi } from './abi.ts';
+import type { Ask } from './asks.ts';
 import type { Entry } from './history.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
+const reminders = { address: REMINDERS, abi: remindersAbi } as const;
 
 /** Anyone can vouch for anyone, so a stranger could fill up a list. Only this many are followed when finding a route. */
 const MAX_FOLLOWED = 40;
@@ -22,6 +24,9 @@ export interface Person {
   yourLimit: Hex;
   owesYou: Hex;
   youOwe: Hex;
+  /** What each of you last asked the other for. */
+  theyAsked: Ask;
+  youAsked: Ask;
 }
 
 const vouchedFor = (a: Address) => publicClient.readContract({ ...contract, functionName: 'vouchedFor', args: [a] });
@@ -29,16 +34,22 @@ const vouchedBy = (a: Address) => publicClient.readContract({ ...contract, funct
 const debt = (debtor: Address, creditor: Address) =>
   publicClient.readContract({ ...contract, functionName: 'debtOf', args: [debtor, creditor] });
 
+const plainAsk = (a: { payBy: Hex; dateSetAt: bigint; remindedAt: bigint }): Ask =>
+  ({ payBy: a.payBy, dateSetAt: Number(a.dateSetAt), remindedAt: Number(a.remindedAt) });
+
 export async function readPeople(me: Address): Promise<Person[]> {
   const [mine, theirs] = await Promise.all([vouchedFor(me), vouchedBy(me)]);
+  const all = [...new Set([...mine, ...theirs])];
+  const asks = publicClient.readContract({ ...reminders, functionName: 'between', args: [me, all] });
   return Promise.all(
-    [...new Set([...mine, ...theirs])].map(async (address) => {
+    all.map(async (address, i) => {
       const [yourLimit, owesYou, youOwe] = await Promise.all([
         publicClient.readContract({ ...contract, functionName: 'limitOf', args: [me, address] }),
         debt(address, me),
         debt(me, address),
       ]);
-      return { address, youVouch: mine.includes(address), theyVouch: theirs.includes(address), yourLimit, owesYou, youOwe };
+      const [theyAsked, youAsked] = (await asks).map((list) => plainAsk(list[i]!)) as [Ask, Ask];
+      return { address, youVouch: mine.includes(address), theyVouch: theirs.includes(address), yourLimit, owesYou, youOwe, theyAsked, youAsked };
     }),
   );
 }
@@ -193,6 +204,25 @@ export async function recordCash(s: Session, debtor: Address, amount: bigint, on
   const { request } = await publicClient.simulateContract({
     ...contract, account: s.address, functionName: 'forgive', args: [debtor, handle, proof],
   });
+  await submit(s, request as Write, onStep);
+}
+
+/** Says which day you'd like to be paid by. Only the two of you can read it. Zero removes the date. */
+export async function setDate(s: Session, debtor: Address, day: number, onStep: (step: Step) => void) {
+  onStep('encrypting');
+  await requireFeeMoney(s.address);
+  const { handle, proof } = await earlyForDates.take(s, BigInt(day));
+  const { request } = await publicClient.simulateContract({
+    ...reminders, account: s.address, functionName: 'setDate', args: [debtor, handle, proof],
+  });
+  await submit(s, request as Write, onStep);
+}
+
+/** Leaves a reminder that shows up in the other person's app. */
+export async function remind(s: Session, debtor: Address, onStep: (step: Step) => void) {
+  onStep('confirming');
+  await requireFeeMoney(s.address);
+  const { request } = await publicClient.simulateContract({ ...reminders, account: s.address, functionName: 'remind', args: [debtor] });
   await submit(s, request as Write, onStep);
 }
 

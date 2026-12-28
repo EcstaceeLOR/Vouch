@@ -39,13 +39,14 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 | A debt | Only the debtor and the creditor |
 | A payment's amount and result | The payer, the payee and the people it passed through |
 | How much was settled | The debtor and the creditor |
-| Addresses, who vouched for whom, routes, who settled with whom, and timing | Everyone |
+| The date a debt should be paid by | The debtor and the creditor |
+| Addresses, who vouched for whom, routes, who settled with or reminded whom, and timing | Everyone |
 
 ### Known limits
 
 - People in the middle of a route can see the amount that passed through them. They would learn it anyway, because their own debts change by that amount.
 - A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
-- Vouch can't force anyone to repay. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
+- Vouch can't force anyone to repay. A pay-by date is a request, and nothing is taken from someone who misses it. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
 - The code has not been audited. Use test tokens only.
 
 The [privacy and threat model](docs/PRIVACY.md) covers what can still be worked out, who you have to trust, and a privacy bug our tests caught.
@@ -101,6 +102,7 @@ The fee doesn't reveal the result either. On the same route, [a declined payment
 
 - **Paying moves no money.** The Pay screen says who you'll owe and how much before you confirm. You settle up later.
 - **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
+- **Dates and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. They see both when they open Vouch. The date is encrypted for the two of you.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
 - **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
 - **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.
@@ -140,7 +142,7 @@ npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
 npm run deploy:testnet
 ```
 
-In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` as shown in `web/.env.example`.
+In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` and `VITE_REMINDERS_ADDRESS` as shown in `web/.env.example`.
 
 `--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
 
@@ -149,6 +151,7 @@ In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To us
 | Path | What it is |
 |---|---|
 | `contracts/contracts/Vouch.sol` | The credit network |
+| `contracts/contracts/Reminders.sol` | Dates to pay by, and reminders |
 | `contracts/test/` | Tests, grouped by topic |
 | `docs/PRIVACY.md` | Privacy and threat model |
 | `contracts/ignition/` | Deployment script and the record of the live deployment |

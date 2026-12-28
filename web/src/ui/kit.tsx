@@ -67,7 +67,8 @@ const STAGES: Record<Stage, [string, string]> = {
 /** How long encrypting takes before it helps to say that the app hasn’t frozen. */
 const SLOW = 25_000;
 
-export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
+/** `what` names the thing being encrypted. */
+export function Stages({ all, now, what = 'amount' }: { all: Stage[]; now: Stage; what?: string }) {
   const at = all.indexOf(now);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -76,14 +77,15 @@ export function Stages({ all, now }: { all: Stage[]; now: Stage }) {
     const t = setTimeout(() => setSlow(true), SLOW);
     return () => clearTimeout(t);
   }, [now]);
+  const hint = (s: Stage) => (s === 'confirming' && !all.includes('encrypting') ? 'You only pay the network fee.' : STAGES[s][1].replace('the amount', `the ${what}`));
   return (
     <ol className="stages">
       {all.map((s, i) => (
         <li key={s} className={i < at ? 'done' : i === at ? 'now' : ''} aria-current={i === at ? 'step' : undefined}>
           <span className="dot">{i < at ? <Check aria-hidden="true" /> : i === at ? <Spinner /> : null}</span>
           <div>
-            <strong>{STAGES[s][0]}</strong>
-            {i === at && <p role="status">{slow ? 'Still working. A slow connection makes this take longer, so keep this page open.' : STAGES[s][1]}</p>}
+            <strong>{STAGES[s][0].replace('the amount', `the ${what}`)}</strong>
+            {i === at && <p role="status">{slow ? 'Still working. A slow connection makes this take longer, so keep this page open.' : hint(s)}</p>}
           </div>
         </li>
       ))}

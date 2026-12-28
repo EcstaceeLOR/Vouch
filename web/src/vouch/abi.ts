@@ -24,6 +24,16 @@ export const vouchAbi = parseAbi([
   'error TooManyAttempts(uint256 retryAt)',
 ]);
 
+/** The parts of contracts/contracts/Reminders.sol that the app uses. */
+export const remindersAbi = parseAbi([
+  'struct Ask { bytes32 payBy; uint64 dateSetAt; uint64 remindedAt; }',
+  'function setDate(address debtor, bytes32 encryptedDay, bytes proof)',
+  'function remind(address debtor)',
+  'function between(address person, address[] others) view returns (Ask[] theyAsked, Ask[] personAsked)',
+  'error NeverVouched(address creditor, address debtor)',
+  'error TooSoon(uint256 retryAt)',
+]);
+
 /** Plain test USDC. */
 export const usdcAbi = parseAbi([
   'function mint(address to, uint256 amount)',

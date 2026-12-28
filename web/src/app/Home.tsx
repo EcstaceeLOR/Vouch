@@ -1,7 +1,9 @@
 import { ArrowDownLeft, ArrowUpRight, Check, Handshake } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
+import { usdc } from '../format.ts';
 import { linkTo } from '../router.ts';
-import { CopyButton, Money } from '../ui/kit.tsx';
+import { Avatar, CopyButton, Money } from '../ui/kit.tsx';
+import { happened, isLate, nameDay } from '../vouch/asks.ts';
 import { byDay, EntryRow, PersonRow, RowsLoading } from './bits.tsx';
 import { ShareSheet } from './share.tsx';
 import { standing, useStore } from './store.tsx';
@@ -39,6 +41,7 @@ export function Home() {
       </section>
 
       {setUp && <Setup />}
+      <Asked />
 
       <div className="columns">
         <section>
@@ -58,6 +61,31 @@ export function Home() {
 }
 
 const weight = (s: ReturnType<typeof standing>) => (s.owesYou ?? 0n) + (s.youOwe ?? 0n);
+
+/** What other people are waiting for you to pay. The most urgent comes first. */
+function Asked() {
+  const { people, amount, nameOf, names, theyAsked } = useStore();
+  const waiting = (people ?? []).map((p) => ({ ...p, ...theyAsked(p) })).filter((p) => p.day || p.remindedAt)
+    .sort((a, b) => (a.day || Infinity) - (b.day || Infinity));
+  if (!waiting.length) return null;
+  return (
+    <section className="asked">
+      <h2>Waiting for you to pay</h2>
+      <ul className="rows">
+        {waiting.map((p) => (
+          <li key={p.address} className="row">
+            <Avatar address={p.address} name={names[p.address]} />
+            <span className="row-main">
+              <strong>{p.day ? <>{nameOf(p.address)} asked to be paid by <span className={isLate(p.day) ? 'late' : ''}>{nameDay(p.day)}</span></> : `${nameOf(p.address)} would like to be paid`}</strong>
+              <small>You owe {usdc(amount(p.youOwe)!)}{p.remindedAt && ` · Reminded you ${happened(p.remindedAt)}`}</small>
+            </span>
+            <a className="button primary" href={linkTo({ page: 'person', address: p.address })}>Settle up</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function Setup() {
   const { me, people, fees } = useStore();
