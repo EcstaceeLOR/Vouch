@@ -12,22 +12,23 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 |---|---|
 | A credit limit | The person who set it. Not the friend it is for |
 | A debt | The debtor and the creditor |
-| A payment's amount and result | The payer and the payee |
+| A payment's amount and result | The payer, the payee and the people it passed through |
 | Which limit stopped a declined payment | Nobody |
 | Whether a limit change was a raise, a cut or a veto | The person who made it |
-| How much a settlement paid | The debtor and the creditor, by comparing the debt before and after |
+| How much a settlement paid, or how much of a debt was written down | The debtor and the creditor |
 
 ## What is public
 
 - Every address, and who has vouched for whom.
-- The route and time of every payment, and that a settlement happened.
+- The route and time of every payment.
+- Who settled with whom, or wrote down whose debt, and when.
 - How much USDC someone turns into confidential USDC. What they do with it afterwards is hidden.
 
 **This is the biggest limit of the design.** Vouch hides amounts, not relationships. Anyone who can link an address to a person can see that person's connections. Using a separate address for Vouch helps.
 
 ## What people can still work out
 
-**People in the middle of a route learn the amount.** Their own two debts change by it, and they can read both. If a payment was declined, they can tell because neither debt changed.
+**People in the middle of a route see the amount and the result.** They would learn both anyway, because their own two debts change by that amount. So the contract lets them read the payment, and the app can show them where a debt came from.
 
 **A payer can narrow down a hidden limit.** Each payment answers one yes-or-no question: is there enough room on the whole route? Each payer gets 20 attempts per day, which slows guessing but doesn't stop it, since 20 well-chosen guesses can get close to the number. Three things make it less useful:
 
@@ -41,7 +42,7 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 
 ## How the design protects people
 
-- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route, both used exactly 895,728 gas.
+- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route they used 1,386,063 and 1,386,051 gas. The difference of 12 is one zero byte in the random encrypted data. A payment's fee does depend on public things, such as the length of the route and how many payments its people have had.
 - **A veto is a limit of zero.** It uses the same function and event as any other change.
 - **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
 - **Each debt has its own encrypted starting value.** See the next section.
@@ -76,16 +77,17 @@ A payment link holds your address, the amount, and the name and note you add. An
 
 - **Someone not repaying.** The contract records debts but can't collect them.
 - **People working together against you.** If you vouch for Chidi, Chidi can spend that credit with a partner and never repay. You can lose up to the limit you set, never more.
-- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list. The app follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
+- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list, and that person can then add declined payments or empty settlements to your history. You can hide them in the app. The app also follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
 
 ## Check it yourself
 
 | Claim | Where |
 |---|---|
 | Only the voucher can read a limit | `contracts/test/privacy.test.ts` |
-| Outsiders and middle people can't read a payment | `contracts/test/privacy.test.ts` |
+| Outsiders can't read a payment, and nobody can read a debt between two other people | `contracts/test/privacy.test.ts` |
+| Only the people in a line of history can read its amount | `contracts/test/history.test.ts` |
 | Debts on one route never share permissions | `contracts/test/privacy.test.ts` |
-| Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x298b60c5ff68b0c40f17ecca32ee50d9353896ac9a779554c52001e958e6e0bc), [declined](https://testnet.bscscan.com/tx/0xa04cd00c35c21e6ca67debce44f71a15cdb0caa07149f5eac4ca7d52ea41a87f) |
+| Declined and accepted payments look the same | `contracts/test/privacy.test.ts`, and on BSC testnet: [accepted](https://testnet.bscscan.com/tx/0x68ba989dfbb4ceac38bbae5b0c08fa0639e208d9df336fc0bed341f5132a6af9), [declined](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
 | A veto looks like a raise | `contracts/test/veto.test.ts` |
 | Overpaying a debt returns the extra | `contracts/test/settle.test.ts` |
 
@@ -93,6 +95,6 @@ A payment link holds your address, the amount, and the name and note you add. An
 
 1. An independent audit of the contract.
 2. Stronger protection against guessing, such as a daily cap set by each voucher or rounding limits to coarse steps.
-3. A way to hide or refuse uninvited vouches.
+3. A way to refuse uninvited vouches in the contract, not only hide them in the app.
 4. Hiding relationships as well as amounts, which is an open research problem for this kind of network.
 5. Hiding internet addresses, for example by sending traffic through a mixnet such as Nym.

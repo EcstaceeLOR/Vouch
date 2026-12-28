@@ -20,13 +20,19 @@ interface IConfidentialToken {
 /// What is public: addresses, who has vouched for whom, routes, and timing.
 /// What is encrypted: limits, debts, payment amounts, and whether a payment went through.
 contract Vouch is ZamaBscConfig {
-    struct Payment {
-        address payer;
-        address payee;
+    enum Kind {
+        Payment, // credit moved along a route
+        Settlement, // paid back in confidential USDC
+        Cash // the creditor wrote the debt down, for example after being paid in cash
+    }
+
+    /// @dev One line of history. Everyone in `people` can decrypt it, because each of them had a debt change by it.
+    struct Entry {
+        Kind kind;
         uint64 at;
-        uint8 hops;
-        euint64 amount; // what actually moved: zero if the payment was declined
-        ebool ok;
+        address[] people; // a payment: payer, everyone in between, payee. Otherwise: debtor, creditor
+        euint64 amount; // what actually moved: zero if a payment was declined
+        ebool ok; // payments only
     }
 
     struct Window {
@@ -55,13 +61,14 @@ contract Vouch is ZamaBscConfig {
     mapping(address voucher => address[]) private _vouchedFor;
     mapping(address friend => address[]) private _vouchedBy;
     mapping(address payer => Window) private _attempts;
-    Payment[] private _payments;
+    Entry[] private _entries;
+    mapping(address person => uint64[]) private _history;
 
     /// @dev Raising, lowering and vetoing all emit this same event, so they look identical.
     event Vouched(address indexed voucher, address indexed friend);
     event PaymentSent(uint256 indexed id, address indexed payer, address indexed payee, address[] route);
-    event Settled(address indexed debtor, address indexed creditor);
-    event Forgiven(address indexed creditor, address indexed debtor);
+    event Settled(uint256 indexed id, address indexed debtor, address indexed creditor);
+    event Forgiven(uint256 indexed id, address indexed debtor, address indexed creditor);
 
     error InvalidFriend();
     error InvalidRoute();
@@ -106,7 +113,7 @@ contract Vouch is ZamaBscConfig {
     /// @notice Pay the last address in `route` through everyone before it.
     /// @dev Every hop is checked against state before anything is written, so a payment moves
     ///      along the whole route or not at all. The transaction succeeds either way; only the
-    ///      payer and the payee can decrypt the outcome.
+    ///      people on the route can decrypt the outcome.
     function pay(
         address[] calldata route,
         externalEuint64 encryptedAmount,
@@ -136,17 +143,16 @@ contract Vouch is ZamaBscConfig {
             from = route[i];
         }
 
-        address payee = route[route.length - 1];
-        FHE.allowThis(moved);
-        FHE.allow(moved, msg.sender);
-        FHE.allow(moved, payee);
+        address[] memory people = new address[](route.length + 1);
+        people[0] = msg.sender;
         FHE.allowThis(ok);
         FHE.allow(ok, msg.sender);
-        FHE.allow(ok, payee);
-
-        id = _payments.length;
-        _payments.push(Payment(msg.sender, payee, uint64(block.timestamp), uint8(route.length), moved, ok));
-        emit PaymentSent(id, msg.sender, payee, route);
+        for (uint256 i = 0; i < route.length; i++) {
+            people[i + 1] = route[i];
+            FHE.allow(ok, route[i]);
+        }
+        id = _record(Kind.Payment, people, moved, ok);
+        emit PaymentSent(id, msg.sender, route[route.length - 1], route);
     }
 
     // ---------------------------------------------------------------- settling
@@ -174,14 +180,14 @@ contract Vouch is ZamaBscConfig {
 
         accepted = FHE.asEbool(true);
         FHE.allowTransient(accepted, msg.sender);
-        emit Settled(from, creditor);
+        emit Settled(_record(Kind.Settlement, _pair(from, creditor), applied, ebool.wrap(0)), from, creditor);
     }
 
     /// @notice Reduce what `debtor` owes you, for example after being paid in cash.
     function forgive(address debtor, externalEuint64 encryptedAmount, bytes calldata proof) external {
         _requireConnected(debtor, msg.sender);
-        _reduceDebt(debtor, msg.sender, FHE.fromExternal(encryptedAmount, proof));
-        emit Forgiven(msg.sender, debtor);
+        euint64 applied = _reduceDebt(debtor, msg.sender, FHE.fromExternal(encryptedAmount, proof));
+        emit Forgiven(_record(Kind.Cash, _pair(debtor, msg.sender), applied, ebool.wrap(0)), debtor, msg.sender);
     }
 
     // ------------------------------------------------------------------- views
@@ -196,13 +202,42 @@ contract Vouch is ZamaBscConfig {
         return _owes[debtor][creditor];
     }
 
-    /// @notice Encrypted amount and outcome. Only the payer and the payee can decrypt them.
-    function getPayment(uint256 id) external view returns (Payment memory) {
-        return _payments[id];
+    /// @notice One line of history. Its people, kind and time are public. Only its people can decrypt the rest.
+    function getEntry(uint256 id) external view returns (Entry memory) {
+        return _entries[id];
     }
 
-    function paymentCount() external view returns (uint256) {
-        return _payments.length;
+    /// @notice How many lines of history there are, for everyone together.
+    function entryCount() external view returns (uint256) {
+        return _entries.length;
+    }
+
+    /// @notice Everyone's history from `start` up to but not including `end`, oldest first. Stops at the last one.
+    function getEntries(uint256 start, uint256 end) external view returns (Entry[] memory entries) {
+        (uint256 first, uint256 count) = _page(start, end, _entries.length);
+        entries = new Entry[](count);
+        for (uint256 i = 0; i < count; i++) entries[i] = _entries[first + i];
+    }
+
+    /// @notice How many lines of history involve `person`.
+    function historyLength(address person) external view returns (uint256) {
+        return _history[person].length;
+    }
+
+    /// @notice The history that involves `person`, with positions counted in their own list. Works like `getEntries`.
+    function historyOf(
+        address person,
+        uint256 start,
+        uint256 end
+    ) external view returns (uint256[] memory ids, Entry[] memory entries) {
+        uint64[] storage list = _history[person];
+        (uint256 first, uint256 count) = _page(start, end, list.length);
+        ids = new uint256[](count);
+        entries = new Entry[](count);
+        for (uint256 i = 0; i < count; i++) {
+            ids[i] = list[first + i];
+            entries[i] = _entries[ids[i]];
+        }
     }
 
     function vouchedFor(address voucher) external view returns (address[] memory) {
@@ -231,6 +266,28 @@ contract Vouch is ZamaBscConfig {
     function _reduceDebt(address debtor, address creditor, euint64 amount) private returns (euint64 applied) {
         applied = FHE.min(amount, _owes[debtor][creditor]);
         _storeDebt(debtor, creditor, FHE.sub(_owes[debtor][creditor], applied));
+    }
+
+    /// @dev Adds a line of history for everyone in `people`, who can all decrypt the amount.
+    function _record(Kind kind, address[] memory people, euint64 amount, ebool ok) private returns (uint256 id) {
+        id = _entries.length;
+        _entries.push(Entry(kind, uint64(block.timestamp), people, amount, ok));
+        FHE.allowThis(amount);
+        for (uint256 i = 0; i < people.length; i++) {
+            FHE.allow(amount, people[i]);
+            _history[people[i]].push(uint64(id));
+        }
+    }
+
+    function _pair(address debtor, address creditor) private pure returns (address[] memory people) {
+        people = new address[](2);
+        people[0] = debtor;
+        people[1] = creditor;
+    }
+
+    function _page(uint256 start, uint256 end, uint256 length) private pure returns (uint256 first, uint256 count) {
+        if (end > length) end = length;
+        return start < end ? (start, end - start) : (0, 0);
     }
 
     /// @dev A ciphertext handle is derived from the operation and its inputs, and permissions attach

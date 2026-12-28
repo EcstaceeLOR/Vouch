@@ -18,7 +18,10 @@ export async function setup(maxAttempts = 20) {
   };
   // Decryption requests are stamped with the real time, but the local chain's clock only moves when
   // a block is mined. Move it ahead so a request is never rejected as coming from the future.
-  const catchUp = () => networkHelpers.time.increase(60);
+  const catchUp = async () => {
+    const ahead = Math.floor(Date.now() / 1000) + 60;
+    if ((await networkHelpers.time.latest()) < ahead) await networkHelpers.time.increaseTo(ahead);
+  };
   const dec = async (w: W, handle: any, contractAddress: Address = vv.address): Promise<bigint> => {
     await catchUp();
     return fhevm.helpers.decryptUint64({ euint64: handle, contractAddress, userAddress: addr(w) } as any) as any;
@@ -33,9 +36,12 @@ export async function setup(maxAttempts = 20) {
 
   const pay = async (payer: W, route: W[], amount: bigint) => {
     const hash = await vv.write.pay([route.map(addr), ...(await enc(payer, amount))], { account: payer.account });
-    const id = (await vv.read.paymentCount()) - 1n;
-    return { id, hash, payment: await vv.read.getPayment([id]) };
+    const id = (await vv.read.entryCount()) - 1n;
+    return { id, hash, payment: await vv.read.getEntry([id]) };
   };
+
+  /** One person's whole history, oldest first. */
+  const history = async (person: W) => (await vv.read.historyOf([addr(person), 0n, 1_000n]))[1];
 
   const debt = async (debtor: W, creditor: W, viewer: W = debtor) =>
     dec(viewer, await vv.read.debtOf([addr(debtor), addr(creditor)]));
@@ -47,5 +53,5 @@ export async function setup(maxAttempts = 20) {
   };
   const balance = async (w: W) => dec(w, await token.read.confidentialBalanceOf([addr(w)]), token.address);
 
-  return { fhevm, viem, networkHelpers, wallets, token, vv, pub, addr, enc, dec, decBool, vouch, pay, debt, settle, balance };
+  return { fhevm, viem, networkHelpers, wallets, token, vv, pub, addr, enc, dec, decBool, vouch, pay, history, debt, settle, balance };
 }

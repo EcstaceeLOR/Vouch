@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [pay, veto, privacy, settle, route, cost]
+        suite: [pay, veto, privacy, settle, history, route, cost]
     defaults:
       run:
         working-directory: contracts

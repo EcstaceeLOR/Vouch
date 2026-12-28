@@ -1,15 +1,15 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Address, Hex } from 'viem';
-import { shortAddress, usdc } from '../format.ts';
-import { countPayments, isZero, readAttempts, readBalance, readPayments, readPeople, type Payment, type Person } from '../vouch/contract.ts';
+import { shortAddress } from '../format.ts';
+import { isZero, readAttempts, readBalance, readPeople, type Person } from '../vouch/contract.ts';
+import { news } from '../vouch/history.ts';
 import { useHidden, useNames, useNotes } from '../vouch/names.ts';
 import { allowReading, canRead, forgetPermissions, publicClient, reveal, type Sealed, type Session, type Values } from '../zama/client.ts';
 import { CUSDC, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
+import { useHistory } from './useHistory.ts';
 
-/** How many payments to load at a time. */
-const PAGE = 100;
-const REFRESH_EVERY = 8_000;
+export const REFRESH_EVERY = 8_000;
 
 export interface Toast {
   id: number;
@@ -20,8 +20,7 @@ export interface Toast {
 function useStoreState(session: Session) {
   const me = session.address;
   const [people, setPeople] = useState<Person[] | null>(null);
-  const [payments, setPayments] = useState<Payment[] | null>(null);
-  const [first, setFirst] = useState(0);
+  const { entries: mine, update, loadOlder, hasOlder } = useHistory(me);
   const [balance, setBalance] = useState<Hex | null>(null);
   const [fees, setFees] = useState<bigint | null>(null);
   const [attempts, setAttempts] = useState<{ left: number; max: number } | null>(null);
@@ -32,8 +31,8 @@ function useStoreState(session: Session) {
   const [tries, setTries] = useState(0);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [names, rename] = useNames();
-  const [notes, saveNote] = useNotes();
-  const [hidden, saveHidden] = useHidden();
+  const [notes, saveNote] = useNotes(me);
+  const [hidden, saveHidden] = useHidden(me);
 
   const nameOf = useCallback((a: Address) => (a === me ? 'You' : names[a] ?? shortAddress(a)), [names, me]);
 
@@ -43,30 +42,21 @@ function useStoreState(session: Session) {
     setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 7_000);
   }, []);
 
-  const loaded = useRef<number | null>(null);
   const refresh = useCallback(async () => {
     try {
-      const [folk, count, bnb, left, held] = await Promise.all([
-        readPeople(me), countPayments(), publicClient.getBalance({ address: me }), readAttempts(me), readBalance(me),
+      const [folk, bnb, left, held] = await Promise.all([
+        readPeople(me), publicClient.getBalance({ address: me }), readAttempts(me), readBalance(me), update(),
       ]);
       // Most refreshes find nothing new, and keeping the old list then avoids redrawing every screen.
       setPeople((old) => (JSON.stringify(old) === JSON.stringify(folk) ? old : folk));
       setFees(bnb);
       setAttempts((old) => (old?.left === left.left ? old : left));
       setBalance(held);
-      const from = loaded.current ?? Math.max(0, count - PAGE);
-      if (loaded.current === null) setFirst(from);
-      if (loaded.current === null || count > loaded.current) {
-        const fresh = await readPayments(from, count);
-        // Another refresh may have added the same ones in the meantime.
-        setPayments((old) => [...fresh, ...(old ?? [])].filter((p, i, all) => all.findIndex((x) => x.id === p.id) === i));
-        loaded.current = count;
-      }
       setOffline(false);
     } catch {
       setOffline(true);
     }
-  }, [me]);
+  }, [me, update]);
 
   useEffect(() => {
     refresh();
@@ -78,13 +68,6 @@ function useStoreState(session: Session) {
       document.removeEventListener('visibilitychange', tick);
     };
   }, [refresh]);
-
-  const loadOlder = useCallback(async () => {
-    const start = Math.max(0, first - PAGE);
-    const older = await readPayments(start, first);
-    setPayments((old) => [...(old ?? []), ...older]);
-    setFirst(start);
-  }, [first]);
 
   // This also downloads the encryption library, so it is ready by the time it's needed.
   useEffect(() => {
@@ -102,14 +85,12 @@ function useStoreState(session: Session) {
     setAccess('locked');
   }, [me]);
 
-  const mine = useMemo(() => payments?.filter((p) => p.payer === me || p.payee === me) ?? null, [payments, me]);
-
   const pending = useRef(new Set<Hex>());
   useEffect(() => {
     if (access !== 'open') return;
     const vouch = [
       ...(people ?? []).flatMap((p) => (p.youVouch ? [p.owesYou, p.youOwe, p.yourLimit] : [p.owesYou, p.youOwe])),
-      ...(mine ?? []).flatMap((p) => [p.ok, p.amount]),
+      ...(mine ?? []).flatMap((e) => [e.ok, e.amount]),
     ].map((handle): Sealed => ({ handle, contract: VOUCH }));
     const wanted = [...vouch, ...(balance ? [{ handle: balance, contract: CUSDC }] : [])]
       .filter(({ handle }) => !isZero(handle) && !(handle in values) && !pending.current.has(handle));
@@ -139,20 +120,18 @@ function useStoreState(session: Session) {
     return v === undefined ? undefined : Boolean(v);
   }, [values]);
 
-  // Announce payments that arrive while the app is open, once it's certain that they went through.
-  const announced = useRef<Set<number> | null>(null);
+  // Announce what arrives while the app is open. Anything up to the newest entry at the start is old, however far back it is.
+  const seen = useRef<{ upTo: number; ids: Set<number> } | null>(null);
   useEffect(() => {
     if (!mine) return;
-    if (!announced.current) announced.current = new Set(mine.map((p) => p.id));
-    for (const p of mine) {
-      if (p.payee !== me || announced.current.has(p.id)) continue;
-      if (access === 'locked') {
-        announced.current.add(p.id);
-        notify(`${nameOf(p.payer)} sent you a payment. Unlock your numbers to see if it was accepted.`);
-      } else if (answer(p.ok) !== undefined && amount(p.amount) !== undefined) {
-        announced.current.add(p.id);
-        if (answer(p.ok)) notify(`${nameOf(p.payer)} paid you ${usdc(amount(p.amount)!)}`);
-      }
+    seen.current ??= { upTo: mine[0]?.id ?? -1, ids: new Set() };
+    const { upTo, ids } = seen.current;
+    for (const e of mine) {
+      if (e.id <= upTo || ids.has(e.id)) continue;
+      const text = news(e, me, nameOf, access === 'locked', amount(e.amount), answer(e.ok));
+      if (text === undefined) continue;
+      ids.add(e.id);
+      if (text) notify(text);
     }
   }, [mine, access, answer, amount, nameOf, notify, me]);
 
@@ -166,8 +145,8 @@ function useStoreState(session: Session) {
   }, [people, nameOf, notify]);
 
   return {
-    session, me, people, payments, mine, fees, attempts, offline, access, readProblem, toasts,
-    hasOlder: first > 0, loadOlder, balance: amount(balance), amount, answer,
+    session, me, people, mine, fees, attempts, offline, access, readProblem, toasts,
+    hasOlder, loadOlder, balance: amount(balance), amount, answer,
     refresh, unlock, lock, notify, names, nameOf, rename,
     noteOf: (id: number): string | undefined => notes[`${VOUCH}:${id}`],
     saveNote: (id: number, text: string) => saveNote(`${VOUCH}:${id}`, text),

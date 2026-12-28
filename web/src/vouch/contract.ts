@@ -4,6 +4,7 @@ import { early, earlyForToken, publicClient, reveal, type Session } from '../zam
 import { CUSDC, USDC, VOUCH } from '../zama/config.ts';
 import { retry } from '../zama/retry.ts';
 import { cusdcAbi, usdcAbi, vouchAbi } from './abi.ts';
+import type { Entry } from './history.ts';
 import { findRoutes, type Route, type Vouch } from './routes.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
@@ -49,26 +50,21 @@ export const readBalance = (me: Address) =>
 /** A value nobody has ever set. There is nothing to decrypt, and it counts as zero. */
 export const isZero = (handle: Hex) => /^0x0*$/.test(handle);
 
-export interface Payment {
-  id: number;
-  payer: Address;
-  payee: Address;
-  /** Unix time in seconds. */
-  at: number;
-  hops: number;
-  /** What moved: zero if it was declined. Only the payer and payee can read these two. */
-  amount: Hex;
-  ok: Hex;
-}
+/** In the same order as in the contract. */
+const KINDS = ['payment', 'settlement', 'cash'] as const;
 
-export const countPayments = async () => Number(await publicClient.readContract({ ...contract, functionName: 'paymentCount' }));
+/** How many entries involve this person, or everyone when `who` is null. */
+export const countHistory = async (who: Address | null) =>
+  Number(await (who ? publicClient.readContract({ ...contract, functionName: 'historyLength', args: [who] })
+    : publicClient.readContract({ ...contract, functionName: 'entryCount' })));
 
-/** Payments with ids from `start` up to but not including `end`, newest first. */
-export async function readPayments(start: number, end: number): Promise<Payment[]> {
-  const ids = Array.from({ length: Math.max(0, end - start) }, (_, i) => end - 1 - i);
-  return Promise.all(ids.map(async (id) => {
-    const p = await publicClient.readContract({ ...contract, functionName: 'getPayment', args: [BigInt(id)] });
-    return { id, payer: p.payer, payee: p.payee, at: Number(p.at), hops: p.hops, amount: p.amount, ok: p.ok };
+/** Entries at positions from `start` up to but not including `end`, in one person's history or everyone's. Stops at the last one. */
+export async function readHistory(who: Address | null, start: number, end: number): Promise<Entry[]> {
+  const range = [BigInt(start), BigInt(end)] as const;
+  const [ids, found] = who ? await publicClient.readContract({ ...contract, functionName: 'historyOf', args: [who, ...range] })
+    : [null, await publicClient.readContract({ ...contract, functionName: 'getEntries', args: range })];
+  return found.map((e, i) => ({
+    id: Number(ids?.[i] ?? start + i), kind: KINDS[e.kind]!, at: Number(e.at), people: [...e.people], amount: e.amount, ok: e.ok,
   }));
 }
 
@@ -151,7 +147,7 @@ export async function setLimit(s: Session, friend: Address, limit: bigint, onSte
 export interface SentPayment {
   id: number;
   hash: Hex;
-  /** Encrypted yes or no. Only the payer and the payee can read it. */
+  /** Encrypted yes or no. Only the people on the route can read it. */
   ok: Hex;
 }
 
@@ -167,7 +163,7 @@ export async function pay(s: Session, route: Address[], amount: bigint, onStep: 
   const [sent] = parseEventLogs({ abi: vouchAbi, eventName: 'PaymentSent', logs: receipt.logs });
   if (!sent) throw new Error('The payment event is missing from the receipt');
   const { ok } = await publicClient.readContract({
-    ...contract, functionName: 'getPayment', args: [sent.args.id], blockNumber: receipt.blockNumber,
+    ...contract, functionName: 'getEntry', args: [sent.args.id], blockNumber: receipt.blockNumber,
   });
   return { id: Number(sent.args.id), hash: receipt.transactionHash, ok };
 }

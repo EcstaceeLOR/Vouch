@@ -1,4 +1,6 @@
 import { useCallback, useState } from 'react';
+import type { Address } from 'viem';
+import { VOUCH } from '../zama/config.ts';
 
 /** A small saved list that stays on this device. Used for things that would reveal too much in public. */
 function useSaved(key: string, maxLength: number) {
@@ -26,8 +28,8 @@ function useSaved(key: string, maxLength: number) {
 /** Nicknames, by address. A public name would say who knows whom. */
 export const useNames = () => useSaved('vouch.names', 40);
 
-/** People taken off the list. Anyone can vouch for anyone, so strangers can turn up in it. */
-export const useHidden = () => useSaved('vouch.hidden', 1);
+/** People one account has taken off its list. Anyone can vouch for anyone, so strangers can turn up in it. */
+export const useHidden = (me: Address) => useSaved(`vouch.hidden.${me}`, 1);
 
-/** What each payment was for, by payment id. */
-export const useNotes = () => useSaved('vouch.notes', 80);
+/** What each payment was for, by payment id. Ids start again in a new contract, and two accounts can share a browser. */
+export const useNotes = (me: Address) => useSaved(`vouch.notes.${VOUCH}.${me}`, 80);

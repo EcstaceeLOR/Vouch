@@ -10,7 +10,7 @@ const configured: string | undefined = import.meta.env.VITE_VOUCH_ADDRESS;
 
 /** The live contract, unless another address is set in the environment. */
 export const VOUCH: Address =
-  configured && isAddress(configured) ? configured : '0x3d2CC19d77d49016c54e28857908799e8B0dBFDc';
+  configured && isAddress(configured) ? configured : '0x8b4c428F742301c731155fa7f14a39fCa96C70ff';
 
 export const RPC_URL: string = import.meta.env.VITE_BSC_TESTNET_RPC_URL || 'https://bsc-testnet.bnbchain.org';
 

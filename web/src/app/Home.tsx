@@ -2,7 +2,7 @@ import { ArrowDownLeft, ArrowUpRight, Check, Handshake } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { linkTo } from '../router.ts';
 import { CopyButton, Money } from '../ui/kit.tsx';
-import { byDay, PaymentRow, PersonRow, RowsLoading } from './bits.tsx';
+import { byDay, EntryRow, PersonRow, RowsLoading } from './bits.tsx';
 import { ShareSheet } from './share.tsx';
 import { standing, useStore } from './store.tsx';
 
@@ -49,8 +49,8 @@ export function Home() {
         <section>
           <header className="head"><h2>Activity</h2>{mine && mine.length > 0 && <a href={linkTo({ page: 'activity' })}>See all</a>}</header>
           {mine === null ? <RowsLoading /> : mine.length ? byDay(mine.slice(0, 5)).map(([day, list]) => (
-            <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((p) => <PaymentRow key={p.id} payment={p} />)}</ul></div>
-          )) : <p className="empty">Payments you send and receive show up here.</p>}
+            <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((e) => <EntryRow key={e.id} entry={e} />)}</ul></div>
+          )) : <p className="empty">Payments and settling up show here.</p>}
         </section>
       </div>
     </>

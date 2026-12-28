@@ -1,20 +1,12 @@
-import { useState } from 'react';
-import { timeOf } from '../format.ts';
-import { Avatar, Cover } from '../ui/kit.tsx';
-import { byDay, PaymentRow, RowsLoading, through } from './bits.tsx';
-import { useStore } from './store.tsx';
+import { useEffect, useState, type ReactNode } from 'react';
+import type { Entry } from '../vouch/history.ts';
+import { byDay, EntryRow, PublicRow, RowsLoading } from './bits.tsx';
+import { REFRESH_EVERY, useStore } from './store.tsx';
+import { useHistory } from './useHistory.ts';
 
 export function Activity() {
-  const { mine, payments, hasOlder, loadOlder, nameOf, names } = useStore();
+  const { mine, hasOlder, loadOlder } = useStore();
   const [view, setView] = useState<'mine' | 'public'>('mine');
-  const [loading, setLoading] = useState(false);
-  const list = view === 'mine' ? mine : payments;
-  const older = async () => {
-    setLoading(true);
-    await loadOlder().catch(() => {});
-    setLoading(false);
-  };
-
   return (
     <>
       <header className="title">
@@ -24,27 +16,53 @@ export function Activity() {
           <button type="button" aria-pressed={view === 'public'} onClick={() => setView('public')}>Public view</button>
         </div>
       </header>
-      <p className="lead">
-        {view === 'mine' ? 'Selling something? Wait until the payment shows an amount here before you hand it over.'
-          : 'Anyone can see who paid whom, who it went through, and when. Who vouches for whom is public too. Amounts and results stay covered, even for declined payments.'}
-      </p>
-      {!list ? <RowsLoading rows={5} /> : !list.length ? (
-        <div className="empty big"><h2>No payments yet</h2><p>{view === 'mine' ? 'Payments you send and receive show up here by themselves.' : 'Nobody has paid through Vouch yet.'}</p></div>
-      ) : byDay(list).map(([day, some]) => (
-        <section key={day}>
-          <h2 className="day">{day}</h2>
-          <ul className="rows">
-            {some.map((p) => view === 'mine' ? <PaymentRow key={p.id} payment={p} /> : (
-              <li key={p.id} className="row">
-                <span className="pair"><Avatar address={p.payer} name={names[p.payer]} size="s" /><Avatar address={p.payee} name={names[p.payee]} size="s" /></span>
-                <span className="row-main"><strong>{nameOf(p.payer)} to {nameOf(p.payee)}</strong><small>{timeOf(p.at)} · {through(p.hops)}</small></span>
-                <span className="row-end"><Cover sealed /></span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {hasOlder && <button type="button" className="block" disabled={loading} onClick={older}>{loading ? 'Loading…' : 'Show older payments'}</button>}
+      {view === 'public' ? <PublicHistory /> : (
+        <>
+          <p className="lead">Selling something? Wait until the payment shows an amount here before you hand it over.</p>
+          <History entries={mine} row={(e) => <EntryRow key={e.id} entry={e} />} hasOlder={hasOlder} loadOlder={loadOlder}>
+            Payments you send, receive or pass along show up here, and so does settling up.
+          </History>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Only loaded while someone is looking at it. */
+function PublicHistory() {
+  const { entries, update, loadOlder, hasOlder } = useHistory(null);
+  useEffect(() => {
+    // If the network can't be reached, the banner at the top already says so.
+    const refresh = () => { if (!document.hidden) update().catch(() => {}); };
+    refresh();
+    const timer = setInterval(refresh, REFRESH_EVERY);
+    return () => clearInterval(timer);
+  }, [update]);
+  return (
+    <>
+      <p className="lead">Anyone can see who paid whom, who it went through, who settled up, and when. Who vouches for whom is public too. Amounts and results stay covered, even for declined payments.</p>
+      <History entries={entries} row={(e) => <PublicRow key={e.id} entry={e} />} hasOlder={hasOlder} loadOlder={loadOlder}>
+        Nobody has paid through Vouch yet.
+      </History>
+    </>
+  );
+}
+
+function History({ entries, row, hasOlder, loadOlder, children }: {
+  entries: Entry[] | null; row: (e: Entry) => ReactNode; hasOlder: boolean; loadOlder: () => Promise<void>; children: ReactNode;
+}) {
+  const [loading, setLoading] = useState(false);
+  const older = async () => {
+    setLoading(true);
+    await loadOlder().catch(() => {});
+    setLoading(false);
+  };
+  if (!entries) return <RowsLoading rows={5} />;
+  if (!entries.length) return <div className="empty big"><h2>Nothing here yet</h2><p>{children}</p></div>;
+  return (
+    <>
+      {byDay(entries).map(([day, some]) => <section key={day}><h2 className="day">{day}</h2><ul className="rows">{some.map(row)}</ul></section>)}
+      {hasOlder && <button type="button" className="block" disabled={loading} onClick={older}>{loading ? 'Loading…' : 'Show older'}</button>}
     </>
   );
 }
