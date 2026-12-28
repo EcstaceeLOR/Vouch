@@ -83,6 +83,10 @@ These transactions were sent through the web app on December 28, 2026. Look for 
 | 5 | Chidi tries to pay again: declined | [`0x34d51f98`](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
 | 6 | Chidi settles with Bola in confidential USDC | [`0x9ba1782d`](https://testnet.bscscan.com/tx/0x9ba1782d4489e7d331beb1b0863fefaa6a1cd34aa40648c95aed7665c53b0748) |
 | 7 | Bola records that Chidi also paid some in cash | [`0xdb894ed5`](https://testnet.bscscan.com/tx/0xdb894ed59453119cc4262fac1f455491995c973573696d1d6a28907a20856d06) |
+| 8 | Chidi pays Bola on credit | [`0xc3f40db4`](https://testnet.bscscan.com/tx/0xc3f40db4e59f7c89195c1fa91c5cf19f376a3b8cf0f06c1dc7e8f9e200ba6e3a) |
+| 9 | Bola asks to be paid by a hidden date | [`0xa02ef5d7`](https://testnet.bscscan.com/tx/0xa02ef5d7bf08f919cc29c45f9dfe09fe4af0490f9dc218ae97b878f826ec9ec3) |
+| 10 | Chidi agrees that Bola can collect it | [`0xad6a2d73`](https://testnet.bscscan.com/tx/0xad6a2d739ae05b9dbf2a3d69573183677b25e5324a0e57f149a1fe1b5fbf5b00) |
+| 11 | The date has passed, so Bola collects the debt | [`0xdca253e8`](https://testnet.bscscan.com/tx/0xdca253e88597f19069c9f0a3dc907a5f17ae5013d8d7b029a395b34fbeaf168c) |
 
 ### Cost of a payment
 
