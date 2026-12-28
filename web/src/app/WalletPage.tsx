@@ -1,4 +1,5 @@
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Plus } from 'lucide-react';
+import { useState } from 'react';
 import { shortAddress } from '../format.ts';
 import { go } from '../router.ts';
 import { CopyButton, Money, Problem, useTask } from '../ui/kit.tsx';
@@ -12,6 +13,7 @@ import { useStore } from './store.tsx';
 export function WalletPage({ wallet }: { wallet: Wallet }) {
   const { me, balance, fees, access, lock, unlock } = useStore();
   const { busy, problem, run } = useTask();
+  const [adding, setAdding] = useState(false);
   const leave = async () => {
     await run('leave', wallet.disconnect);
     go({ page: 'about' });
@@ -24,8 +26,7 @@ export function WalletPage({ wallet }: { wallet: Wallet }) {
           <h2>Confidential USDC</h2>
           <p className="figure"><Money units={balance} /></p>
           <p>Use it to settle what you owe. Your balance is encrypted, so only you can see it.</p>
-          <AddMoney className="" />
-          <p className="fine">Anyone can see that you added test USDC and how much. What you do with it afterwards is hidden.</p>
+          <button type="button" onClick={() => setAdding(true)}><Plus aria-hidden="true" /> Add test USDC</button>
         </section>
         <section className="card pad address">
           <h2>Your address</h2>
@@ -57,6 +58,7 @@ export function WalletPage({ wallet }: { wallet: Wallet }) {
         <a href={`${EXPLORER}/address/${VOUCH}`} target="_blank" rel="noreferrer">Contract on BscScan</a>
         <a href="https://github.com/EcstaceeLOR/Vouch" target="_blank" rel="noreferrer">Source code</a>
       </p>
+      {adding && <AddMoney onClose={() => setAdding(false)} />}
     </>
   );
 }
