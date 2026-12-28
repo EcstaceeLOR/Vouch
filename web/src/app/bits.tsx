@@ -1,9 +1,9 @@
 import { ChevronRight } from 'lucide-react';
-import type { Address } from 'viem';
 import { dayOf, timeOf, usdc } from '../format.ts';
 import { linkTo } from '../router.ts';
-import { Avatar, Cover, Money } from '../ui/kit.tsx';
-import type { Payment, Person } from '../vouch/contract.ts';
+import { Avatar, Cover } from '../ui/kit.tsx';
+import type { Person } from '../vouch/contract.ts';
+import { describe, describePublic, isBetween, type Entry } from '../vouch/history.ts';
 import { standing, useStore } from './store.tsx';
 
 /** How much of a limit has been used. */
@@ -36,34 +36,51 @@ export function PersonRow({ person }: { person: Person }) {
   );
 }
 
-export function PaymentRow({ payment: p }: { payment: Payment }) {
+const Pair = ({ entry: e }: { entry: Entry }) => {
+  const { names } = useStore();
+  const [from, to] = [e.people[0]!, e.people.at(-1)!];
+  return <span className="pair"><Avatar address={from} name={names[from]} size="s" /><Avatar address={to} name={names[to]} size="s" /></span>;
+};
+
+/** One line of this person's own history. */
+export function EntryRow({ entry: e }: { entry: Entry }) {
   const { me, nameOf, names, amount, answer, noteOf } = useStore();
-  const sent = p.payer === me;
-  const other: Address = sent ? p.payee : p.payer;
-  const ok = answer(p.ok);
-  // Only says “paid” once that is certain, so a seller never mistakes an attempt for a payment.
-  const title = ok ? (sent ? `You paid ${nameOf(other)}` : `${nameOf(other)} paid you`)
-    : ok === false ? (sent ? `You tried to pay ${nameOf(other)}` : `${nameOf(other)} tried to pay you`)
-    : sent ? `Payment to ${nameOf(other)}` : `Payment from ${nameOf(other)}`;
+  const units = amount(e.amount);
+  const ok = answer(e.ok);
+  const { title, detail } = describe(e, me, nameOf, ok);
+  const passed = isBetween(e, me);
+  const other = e.people[0] === me ? e.people.at(-1)! : e.people[0]!;
+  const declined = e.kind === 'payment' && ok === false;
+  const covered = units === undefined || (e.kind === 'payment' && ok === undefined);
   return (
     <li className="row">
-      <Avatar address={other} name={names[other]} />
+      {passed ? <Pair entry={e} /> : <Avatar address={other} name={names[other]} />}
       <span className="row-main">
         <strong>{title}</strong>
-        <small>{[noteOf(p.id), timeOf(p.at), through(p.hops)].filter(Boolean).join(' · ')}</small>
+        <small>{[noteOf(e.id), timeOf(e.at), detail].filter(Boolean).join(' · ')}</small>
       </span>
       <span className="row-end">
-        {ok === undefined ? <Cover /> : ok ? (
-          <strong className={sent ? '' : 'in'}>{sent ? '−' : '+'}<Money units={amount(p.amount)} /></strong>
-        ) : <span className="tag">Declined</span>}
+        {declined ? <span className="tag">Declined</span> : covered ? <Cover /> : units === 0n ? <span className="tag">Nothing moved</span>
+          : <strong className={!passed && other === e.people[0] ? 'in' : ''}>{passed ? '' : other === e.people[0] ? '+' : '−'}{usdc(units)}</strong>}
       </span>
     </li>
   );
 }
 
-export const through = (hops: number) => (hops === 1 ? 'Directly' : hops === 2 ? 'Through 1 person' : `Through ${hops - 1} people`);
+/** The same line as everyone else sees it. */
+export function PublicRow({ entry: e }: { entry: Entry }) {
+  const { nameOf } = useStore();
+  const { title, detail } = describePublic(e, nameOf);
+  return (
+    <li className="row">
+      <Pair entry={e} />
+      <span className="row-main"><strong>{title}</strong><small>{timeOf(e.at)} · {detail}</small></span>
+      <span className="row-end"><Cover sealed /></span>
+    </li>
+  );
+}
 
-/** Groups payments under the day they happened. */
+/** Groups history under the day they happened. */
 export function byDay<T extends { at: number }>(list: T[]): [string, T[]][] {
   const days = new Map<string, T[]>();
   for (const p of list) {
