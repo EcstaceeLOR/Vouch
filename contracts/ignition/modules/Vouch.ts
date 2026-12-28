@@ -7,5 +7,7 @@ export default buildModule('VouchModule', (m) => {
   const token = m.getParameter('token', CUSDC_MOCK);
   const maxAttempts = m.getParameter('maxAttempts', 20);
   // A changed contract needs a new id here. The old one stays in the deployment record.
-  return { vouch: m.contract('Vouch', [token, maxAttempts], { id: 'VouchWithHistory' }) };
+  const vouch = m.contract('Vouch', [token, maxAttempts], { id: 'VouchWithHistory' });
+  // Works next to Vouch, so deploying it again never touches anyone's vouches or debts.
+  return { vouch, reminders: m.contract('Reminders', [vouch]) };
 });
