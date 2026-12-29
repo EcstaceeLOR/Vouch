@@ -335,6 +335,7 @@ input[type='radio'] { width: 1.25rem; height: 1.25rem; margin: 0; accent-color: 
   .book-actions { width: 100%; } .book-actions .button { flex: 1; padding-inline: 0.5rem; }
   .columns.even { grid-template-columns: minmax(0, 1fr); }
   .title .inline { width: 100%; } .title .inline > * { flex: 1; padding-inline: 0.75rem; }
+  .setting:has(> .inline) { flex-direction: column; align-items: stretch; } .setting > .inline > * { flex: 1 1 auto; }
   .title .switch { width: 100%; } .title .switch button { flex: 1; }
   .who > .button { width: 100%; }
   .asked .row-do { width: 100%; margin-bottom: 0.5rem; }
