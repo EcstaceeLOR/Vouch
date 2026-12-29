@@ -10,6 +10,7 @@ import { Home } from './Home.tsx';
 import { Pay } from './Pay.tsx';
 import { People } from './People.tsx';
 import { PersonPage } from './PersonPage.tsx';
+import { Receipt } from './Receipt.tsx';
 import { Request } from './Request.tsx';
 import { StoreProvider, useStore } from './store.tsx';
 import { VouchFor } from './VouchFor.tsx';
@@ -18,7 +19,7 @@ import { WalletPage } from './WalletPage.tsx';
 const NAV = [
   { page: 'home', label: 'Home', Icon: House, holds: ['home', 'pay', 'request'] },
   { page: 'people', label: 'People', Icon: Users, holds: ['people', 'person', 'vouch'] },
-  { page: 'activity', label: 'Activity', Icon: ReceiptText, holds: ['activity'] },
+  { page: 'activity', label: 'Activity', Icon: ReceiptText, holds: ['activity', 'receipt'] },
   { page: 'wallet', label: 'Wallet', Icon: WalletIcon, holds: ['wallet'] },
 ] as const;
 
@@ -70,6 +71,7 @@ function Screen({ wallet, route }: { wallet: Wallet; route: Route }) {
     case 'request': return <Request />;
     case 'vouch': return <VouchFor key={route.to} link={route} />;
     case 'activity': return <Activity />;
+    case 'receipt': return <Receipt key={route.hash} hash={route.hash} />;
     case 'wallet': return <WalletPage wallet={wallet} />;
     default: return <Home />;
   }
@@ -82,7 +84,7 @@ function Unlock({ page }: { page: Route['page'] }) {
   if (access !== 'locked') return readProblem ? <p className="banner" role="status">{readProblem}</p> : null;
   // Paying asks for the signature itself, when there's a result to read. New users have nothing to unlock until they request a payment.
   if (page === 'pay' || page === 'vouch') return null;
-  if (page !== 'request' && !people?.length && !mine?.length) return null;
+  if (page !== 'request' && page !== 'receipt' && !people?.length && !mine?.length) return null;
   return (
     <section className="unlock">
       <LockKeyhole aria-hidden="true" />

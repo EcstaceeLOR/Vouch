@@ -1,15 +1,18 @@
 import { createWalletClient, custom, encodeAbiParameters, parseAbi, parseEventLogs, type Address, type Hex, type TransactionReceipt } from 'viem';
 import { bscTestnet } from 'viem/chains';
-import { early, earlyForRepayments, earlyForToken, publicClient, reveal, type Session } from '../zama/client.ts';
+import { early, earlyForRepayments, earlyForToken, eventClient, publicClient, reveal, type Session } from '../zama/client.ts';
 import { CUSDC, REPAYMENTS, USDC, VOUCH } from '../zama/config.ts';
 import { networkTrouble, retry } from '../zama/retry.ts';
 import { cusdcAbi, repaymentsAbi, usdcAbi, vouchAbi } from './abi.ts';
 import type { Agreement, Ask } from './asks.ts';
 import type { Entry } from './history.ts';
-import { findRoutes, type Route, type Vouch } from './routes.ts';
+import { findBridges, findRoutes, type Bridge, type Route, type Vouch } from './routes.ts';
+import { directPayments, isPerson, type TransferLog } from './transfers.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
 const repayments = { address: REPAYMENTS, abi: repaymentsAbi } as const;
+
+const places = { token: CUSDC, contracts: [VOUCH, REPAYMENTS] };
 
 /** Anyone can vouch for anyone, so a stranger could fill up a list. Only this many are followed when finding a route. */
 const MAX_FOLLOWED = 40;
@@ -104,8 +107,8 @@ export async function readAttempts(me: Address): Promise<{ left: number; max: nu
   return { left: Number(left), max };
 }
 
-/** Looking outwards from both ends covers four hops with only two rounds of questions. */
-export async function readRoutes(from: Address, to: Address): Promise<Route[]> {
+/** Looking outwards from both ends covers four hops with only two rounds of questions. Without a route, says what would open one. */
+export async function readRoutes(from: Address, to: Address): Promise<{ routes: Route[]; bridges: Bridge[] }> {
   const vouches: Vouch[] = [];
   const asked = new Set<Address>();
   const ask = async (people: Address[]) => {
@@ -123,7 +126,8 @@ export async function readRoutes(from: Address, to: Address): Promise<Route[]> {
     return lists.flat();
   };
   await ask(await ask([from, to]));
-  return findRoutes(from, to, vouches);
+  const routes = findRoutes(from, to, vouches);
+  return { routes, bridges: routes.length ? [] : findBridges(from, to, vouches) };
 }
 
 /** Checks a transaction before the wallet opens. Nothing is sent, so it's safe to ask again when the network stumbles. */
@@ -162,6 +166,13 @@ async function submit(s: Session, request: Write, onStep: (step: Step) => void):
 /** Checked first, so nobody waits for encryption only to find they can't pay the fee. */
 async function requireFeeMoney(me: Address) {
   if ((await publicClient.getBalance({ address: me })) === 0n) throw Object.assign(new Error('No BNB for fees'), { code: 'NO_FEE_MONEY' });
+}
+
+/** Without enough money the token quietly sends nothing, so the transaction would work but pay no one. */
+async function requireBalance(s: Session, amount: bigint) {
+  const held = await readBalance(s.address);
+  const balance = isZero(held) ? 0n : (await reveal(s, [{ handle: held, contract: CUSDC }], 6))[held];
+  if ((balance as bigint) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
 }
 
 /** Sets a hidden limit. Zero is a veto, and looks the same as any other change to everyone else. */
@@ -204,10 +215,7 @@ export async function pay(s: Session, route: Address[], amount: bigint, onStep: 
 export async function settle(s: Session, creditor: Address, amount: bigint, onStep: (step: Step) => void) {
   onStep('checking');
   await requireFeeMoney(s.address);
-  // Without enough money the token quietly sends nothing, so the transaction would work but pay no one.
-  const held = await readBalance(s.address);
-  const balance = isZero(held) ? 0n : (await reveal(s, [{ handle: held, contract: CUSDC }], 6))[held];
-  if ((balance as bigint) < amount) throw Object.assign(new Error('Balance too low'), { code: 'NOT_ENOUGH_USDC' });
+  await requireBalance(s, amount);
   onStep('encrypting');
   const { handle, proof } = await earlyForToken.take(s, amount);
   const { request } = await simulate({
@@ -215,6 +223,44 @@ export async function settle(s: Session, creditor: Address, amount: bigint, onSt
     args: [VOUCH, handle, proof, encodeAbiParameters([{ type: 'address' }], [creditor])],
   });
   await submit(s, request as Write, onStep);
+}
+
+/** Pays someone straight away from this wallet's confidential USDC. It needs no connection between the two, and leaves no debt. */
+export async function payNow(s: Session, to: Address, amount: bigint, onStep: (step: Step) => void): Promise<Entry> {
+  onStep('checking');
+  if (!isPerson(to, places)) throw Object.assign(new Error('Not a person'), { code: 'NOT_A_PERSON' });
+  await requireFeeMoney(s.address);
+  await requireBalance(s, amount);
+  onStep('encrypting');
+  const { handle, proof } = await earlyForToken.take(s, amount);
+  const { request } = await simulate({
+    address: CUSDC, abi: cusdcAbi, account: s.address, functionName: 'confidentialTransfer', args: [to, handle, proof],
+  });
+  const [sent] = directPaymentsIn(await submit(s, request as Write, onStep), s.address, Math.floor(Date.now() / 1000));
+  if (!sent) throw new Error('The transfer event is missing from the receipt');
+  return sent;
+}
+
+const directPaymentsIn = (receipt: TransactionReceipt, me: Address, at: number) =>
+  directPayments(parseEventLogs({ abi: cusdcAbi, eventName: 'ConfidentialTransfer', logs: receipt.logs }) as TransferLog[], me, places, () => at);
+
+/** One payment by its transaction, which stays available long after the servers stop finding it. Null if it isn't this person's. */
+export async function readReceipt(hash: Hex, me: Address): Promise<Entry | null> {
+  const receipt = await retry(() => publicClient.getTransactionReceipt({ hash }), 4, 1_500);
+  const block = await publicClient.getBlock({ blockNumber: receipt.blockNumber });
+  return directPaymentsIn(receipt, me, Number(block.timestamp))[0] ?? null;
+}
+
+export const lastBlock = () => eventClient.getBlockNumber({ cacheTime: 0 });
+
+/** Payments to or from this person that didn't go through Vouch, between two blocks. */
+export async function readTransfers(me: Address, fromBlock: bigint, toBlock: bigint): Promise<Entry[]> {
+  const search = (args: { from: Address } | { to: Address }) =>
+    eventClient.getContractEvents({ address: CUSDC, abi: cusdcAbi, eventName: 'ConfidentialTransfer', args, fromBlock, toBlock });
+  const logs = (await Promise.all([search({ to: me }), search({ from: me })])).flat();
+  // These servers include the time. If one didn't, the payment would only be dated by when it was found.
+  const at = (l: TransferLog & { blockTimestamp?: unknown }) => (l.blockTimestamp == null ? Math.floor(Date.now() / 1000) : Number(l.blockTimestamp));
+  return directPayments(logs as unknown as TransferLog[], me, places, at);
 }
 
 /** Writes down what someone owes you, for example after they paid in cash. */

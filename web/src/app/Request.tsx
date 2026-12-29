@@ -2,6 +2,9 @@ import { Check } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { parseUsdc, usdc } from '../format.ts';
 import { AmountInput, Problem, Spinner } from '../ui/kit.tsx';
+import { lastBlock } from '../vouch/contract.ts';
+import { isAfter } from '../vouch/transfers.ts';
+import { retry } from '../zama/retry.ts';
 import { RepaySheets } from './Repay.tsx';
 import { ShareLink, YourName } from './share.tsx';
 import { useStore } from './store.tsx';
@@ -9,37 +12,44 @@ import { useStore } from './store.tsx';
 interface Asked {
   amount: bigint;
   note: string;
-  /** Anything up to this entry was already there when the request was made. */
-  after: number;
+  made: number;
+  /** Anything up to this entry was already there when the request was made. Unknown until the history has loaded, and nothing counts as paid before that. */
+  after?: number;
+  /** The newest block when the request was made. Until it's known, a payment into the balance can't answer the request. */
+  block?: bigint;
 }
 
 /** Makes a payment link, then waits for the money. A seller can leave this open and see it turn to “Paid”. */
 export function Request() {
-  const { me, people, mine, names, nameOf, amount, answer, access, saveNote } = useStore();
+  const { me, people, mine, direct, names, nameOf, amount, answer, access, saveNote } = useStore();
   const [text, setText] = useState('');
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
   const [dating, setDating] = useState(false);
 
-  const since = asked ? (mine ?? []).filter((e) => e.kind === 'payment' && e.people.at(-1) === me && e.id > asked.after) : [];
+  const since = asked ? (mine ?? []).filter((e) => e.kind === 'payment' && e.people.at(-1) === me && e.id > (asked.after ?? Infinity)) : [];
   const paid = since.find((p) => answer(p.ok) && amount(p.amount) === asked?.amount);
+  useEffect(() => { if (asked && asked.after === undefined && mine) setAsked({ ...asked, after: mine[0]?.id ?? -1 }); }, [asked, mine]);
+  const arrived = asked ? direct.filter((e) => e.people[1] === me && isAfter(e, asked.block)) : [];
+  const paidNow = arrived.find((e) => amount(e.amount) === asked?.amount);
   const declined = since.some((p) => answer(p.ok) === false);
-  const other = since.find((p) => answer(p.ok) && amount(p.amount) !== undefined && amount(p.amount) !== asked?.amount);
+  const other = [...since.filter((p) => answer(p.ok)), ...arrived].find((p) => (amount(p.amount) ?? 0n) > 0n && amount(p.amount) !== asked?.amount);
 
   // Saved at once, because people often leave this page without pressing a button.
-  useEffect(() => { if (paid && asked?.note) saveNote(paid.id, asked.note); }, [paid?.id]);
+  const done = paid ?? paidNow;
+  useEffect(() => { if (done && asked?.note) saveNote(done.id, asked.note); }, [done?.id]);
 
-  if (paid && asked) {
+  if (done && asked) {
     // The person before you on the route is the one who pays you back, and that's often a friend of the buyer.
-    const next = people?.find((p) => p.address === paid.people.at(-2) && (amount(p.owesYou) ?? 0n) > 0n);
+    const next = paid && people?.find((p) => p.address === paid.people.at(-2) && (amount(p.owesYou) ?? 0n) > 0n);
     return (
       <section className="flow result" aria-live="polite">
         <span className="seal yes"><Check aria-hidden="true" /></span>
-        <h1>{nameOf(paid.people[0]!)} paid you</h1>
+        <h1>{nameOf(done.people[0]!)} paid you</h1>
         <p className="figure">{usdc(asked.amount)}</p>
         {asked.note && <p>For {asked.note}</p>}
-        {next && <p>{nameOf(next.address)} owes you this now, and will settle up with you.</p>}
+        {next ? <p>{nameOf(next.address)} owes you this now, and will settle up with you.</p> : paid ? null : <p>It’s in your balance, so nobody owes you anything.</p>}
         <div className="stack tight">
           <a className="button primary block" href="#/home">Done</a>
           {next && <button type="button" className="block" onClick={() => setDating(true)}>Set a deadline for {nameOf(next.address)}</button>}
@@ -58,6 +68,7 @@ export function Request() {
         {declined && <p className="problem" role="status">A payment was tried and declined. Wait for one that goes through before you hand anything over.</p>}
         {other && <p className="notice" role="status">{nameOf(other.people[0]!)} paid you {usdc(amount(other.amount)!)}, not {usdc(asked.amount)}.</p>}
         <p className="finding" role="status">{access === 'locked' ? 'Unlock your numbers above to see when you’ve been paid.' : <><Spinner /> Waiting for the payment. This page updates by itself.</>}</p>
+        <p className="fine">If nobody connects you to the buyer, their app shows who could. They can also pay from their own balance, and that shows up here too.</p>
         <button type="button" className="quiet block" onClick={() => setAsked(null)}>Change the request</button>
       </section>
     );
@@ -67,7 +78,9 @@ export function Request() {
     const units = parseUsdc(text);
     if (!units) return setProblem('Enter an amount above $0, such as 40 or 40.50.');
     setProblem(null);
-    setAsked({ amount: units, note: note.trim(), after: mine?.[0]?.id ?? -1 });
+    const made = Date.now();
+    setAsked({ amount: units, note: note.trim(), made });
+    retry(lastBlock, 5, 2_000).then((block) => setAsked((a) => (a?.made === made ? { ...a, block } : a)), () => {});
   };
   return (
     <section className="flow">

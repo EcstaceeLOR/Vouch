@@ -34,6 +34,13 @@ test('explains trouble in the wallet, and keeps the details to pass on', (t) => 
   assert.equal(detailsOf(explain({ code: 4001 })), undefined);
 });
 
+test('says the fee money ran out, even when the wallet only reports a failure', (t) => {
+  t.mock.method(console, 'error', () => {});
+  const wrapped = { code: -32603, name: 'InternalRpcError', message: 'Internal JSON-RPC error. insufficient funds for gas * price + value' };
+  assert.match(explain(new Error('outer', { cause: wrapped })), /enough test BNB/);
+  assert.match(explain(new Error('The total cost of executing this transaction exceeds the balance of the account.')), /enough test BNB/);
+});
+
 test('never shows raw technical errors', (t) => {
   t.mock.method(console, 'error', () => {});
   assert.equal(explain(new Error('0xdeadbeef reverted')).includes('0x'), false);
