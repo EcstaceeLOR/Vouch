@@ -50,7 +50,7 @@ A credit limit says how much one person trusts another. Shown publicly, it embar
 
 ## How the design protects people
 
-- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route they used 1,386,063 and 1,386,051 gas. The difference of 12 is one zero byte in the random encrypted data. A payment's fee does depend on public things, such as the length of the route and how many payments its people have had.
+- **A declined payment looks like an accepted one.** The transaction succeeds either way, emits the same event and updates the same records. On one live route, [a declined payment](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) used 1,419,971 gas and [an accepted one](https://testnet.bscscan.com/tx/0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047) used 1,419,995. The difference of 24 comes from zero bytes in the random encrypted data. A payment's fee does depend on public things, such as the length of the route and how many payments its people have had.
 - **A veto is a limit of zero.** It uses the same function and event as any other change.
 - **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
 - **Each debt has its own encrypted starting value.** See the next section.

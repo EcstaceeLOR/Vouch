@@ -5,6 +5,7 @@
 <p align="center">
   <a href="https://vouch-credit.netlify.app"><strong>Open the live app</strong></a> ·
   <a href="https://youtu.be/88uaY-HktWw"><strong>Watch the demo (2 min 19 s)</strong></a> ·
+  <a href="https://x.com/dems_thepenlord/status/2138001949073305994">Read the X thread</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
   <a href="docs/EVIDENCE.md">See the transactions</a> ·
   <a href="docs/PRIVACY.md">Privacy model</a>
@@ -122,14 +123,14 @@ One of these transactions cut someone off. The other trusted them again.
 
 | | Transaction A | Transaction B |
 | --- | --- | --- |
-| Link | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) | [`0x611cc70e…1a8e2e52`](https://testnet.bscscan.com/tx/0x611cc70ed823eebecaa6158a07b80700590026c33c0c07428f1e91281a8e2e52) |
+| Link | [`0xeba53ba0…b211c03e`](https://testnet.bscscan.com/tx/0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e) | [`0x0914f4a2…62141771`](https://testnet.bscscan.com/tx/0x0914f4a2747dc156632f6cf0f1dd5c385b873e8dc9ec6138089bd08a62141771) |
 | Function | `vouch` | `vouch` |
 | Event | `Vouched` | `Vouched` |
-| Gas used | 325,031 | 325,031 |
+| Gas used | 325,019 | 325,019 |
 
 Transaction A set the limit to zero. Only the person who sent it could know that.
 
-Payments work the same way. On one route, [a declined payment](https://testnet.bscscan.com/tx/0xc7a11e20dcb0b95763336bce03787d7911611740090b71d76a3a40dfcc01656c) used 1,403,101 gas and [an accepted one](https://testnet.bscscan.com/tx/0xaa5193a906fc0b1a4ccb90f97df337409159c5ca9eeacbf91b4622b3c592181f) used 1,403,113. The difference of 12 is one zero byte in the random encrypted data.
+Payments work the same way. On one route, [a declined payment](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) used 1,419,971 gas and [an accepted one](https://testnet.bscscan.com/tx/0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047) used 1,419,995. The difference of 24 comes from zero bytes in the random encrypted data.
 
 ## Why it needs Zama
 
@@ -155,6 +156,7 @@ These rules are enforced onchain, not only in the app.
 
 - **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
 - **Nobody can owe you more than the limit you gave them.** That's the most you can lose on each person, even if several work together against you.
+- **Strangers can't use you.** A payment passes through you only for someone you vouched for, or someone you've paid before and may still owe.
 - **Settling can't be faked.** A debt falls only by what the token really moved, and anything extra goes straight back.
 - **Nothing is collected without consent.** Collecting needs an agreement from the debtor, waits until the deadline has passed in every time zone, and never takes more than they agreed to or owe. They can stop it at any time before then.
 - **Nobody is in charge.** The contracts have no owner, no pause switch and no upgrades, so nobody can change the rules or give themselves access, including us.
@@ -163,33 +165,33 @@ These rules are enforced onchain, not only in the app.
 
 | Contract | Address | Source code |
 | --- | --- | --- |
-| **Vouch**: limits, debts, payments, settling and history | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [Verified, exact match](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
-| **Repayments**: deadlines, reminders and automatic repayment | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [Verified, exact match](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| **Vouch**: limits, debts, payments, settling and history | [`0xF6Cf21c30170542Af6e0D880c85084758A9a1344`](https://testnet.bscscan.com/address/0xF6Cf21c30170542Af6e0D880c85084758A9a1344) | [Verified, exact match](https://repo.sourcify.dev/97/0xF6Cf21c30170542Af6e0D880c85084758A9a1344) |
+| **Repayments**: deadlines, reminders and automatic repayment | [`0xecFB1054002A80752613bba03A7371aBB9d003A5`](https://testnet.bscscan.com/address/0xecFB1054002A80752613bba03A7371aBB9d003A5) | [Verified, exact match](https://repo.sourcify.dev/97/0xecFB1054002A80752613bba03A7371aBB9d003A5) |
 | **cUSDC**: Zama's confidential test USDC | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) | Made by Zama |
 
-**The $50 bag, from start to finish.** This is the purchase in the demo video. Open any of these and look for the amount: it isn't there. For the video, the deadline was set in the past, so that the money could be collected the same day.
+**The $50 bag, from start to finish.** Open any of these and look for the amount: it isn't there. The deadline was set in the past, so that the money could be collected the same day.
 
 | Step | What happened | Transaction |
 | ---: | --- | --- |
-| 1 | Kenny vouches for Maryam | [`0xf7d4fe60…66955e30`](https://testnet.bscscan.com/tx/0xf7d4fe60c2e48c8f2ce8f1384c4f6aea3e8611b59278c768a17eeaa366955e30) |
-| 2 | Maryam vouches for you | [`0x35955bbc…fdd0cad2`](https://testnet.bscscan.com/tx/0x35955bbc49da36fdc69d65493b296c148b6f872b7730dc84969f8397fdd0cad2) |
-| 3 | You pay Kenny $50 through Maryam | [`0x4b40061f…9f08fa33`](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33) |
-| 4 | Kenny sets Maryam a deadline | [`0xe69c5143…9e4c21a1`](https://testnet.bscscan.com/tx/0xe69c5143563a6dd6f518235aa7f82aa03f851ebd8a3ae9a41887f27a9e4c21a1) |
-| 5 | Maryam agrees to repay automatically | [`0xa02aea82…d4b8bf09`](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09) |
-| 6 | Kenny collects the $50 | [`0x9e6b2dac…746ab846`](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) |
+| 1 | Kenny vouches for Maryam | [`0x08be523f…ac435868`](https://testnet.bscscan.com/tx/0x08be523f37cb828354ad81056aece22287be267e1c5987d33e07a366ac435868) |
+| 2 | Maryam vouches for you | [`0xbcdda6ed…45a292d1`](https://testnet.bscscan.com/tx/0xbcdda6edc90afc3fcad04bdedefe6056693d4002deafcb93838f28da45a292d1) |
+| 3 | You pay Kenny $50 through Maryam | [`0x75f096dc…44b0170d`](https://testnet.bscscan.com/tx/0x75f096dcfb98dd8ddc2aa9383c42608b571d6f56779d08d427b6641744b0170d) |
+| 4 | Kenny sets Maryam a deadline | [`0xe989cf63…3cf9b1bd`](https://testnet.bscscan.com/tx/0xe989cf636be69905c14816e2ae7f8ac43a21c85cee8616f8c03cfbfa3cf9b1bd) |
+| 5 | Maryam agrees to repay automatically | [`0x48212b15…4ec67af5`](https://testnet.bscscan.com/tx/0x48212b153987259f3b2b66caaf3eade009ca10762621bf012301edcf4ec67af5) |
+| 6 | Kenny collects the $50 | [`0x0cf9f3e2…f83a1a05`](https://testnet.bscscan.com/tx/0x0cf9f3e227a1dfa42855774e4be34c53d4f255e331f769846f4ac56bf83a1a05) |
 
-**Everything else the app can do,** sent through the live site:
+**Everything else the app can do:**
 
 | What happened | Transaction |
 | --- | --- |
 | Paid $20 straight from a balance, with no vouch and no debt | [`0xe9f5d6a8…fb4bfaeb`](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb) |
-| Tried to pay $150 with a $100 limit: declined, nothing moved | [`0xc7a11e20…cc01656c`](https://testnet.bscscan.com/tx/0xc7a11e20dcb0b95763336bce03787d7911611740090b71d76a3a40dfcc01656c) |
-| Settled an $80 debt in confidential USDC | [`0x9fdca458…1345522c`](https://testnet.bscscan.com/tx/0x9fdca4584edb5c7c57b40b91315d3cfb0fdf39b43e53922cd82a55fa1345522c) |
-| Recorded $5 paid back in cash | [`0xf68d0248…8b34d8dd`](https://testnet.bscscan.com/tx/0xf68d02485bc4dd3f62134e6f15f78c5e8aab8e4a51c941c4bef775a18b34d8dd) |
-| Sent a reminder | [`0xb3d23f8a…007573f2`](https://testnet.bscscan.com/tx/0xb3d23f8a8f11b69763ccd4311922a964ee24868bb165e52e0c9863b4007573f2) |
-| Stopped vouching for someone | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) |
+| Tried to pay $150 with a $100 limit: declined, nothing moved | [`0x6273e44d…b6965119`](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) |
+| Settled a $50 debt in confidential USDC | [`0x10ffaa1e…64f1711f`](https://testnet.bscscan.com/tx/0x10ffaa1ed86bf5d7e21bfefb9bcb0227df473f22e458e649fbbce33564f1711f) |
+| Recorded $5 paid back in cash | [`0x6e41f96a…be540f39`](https://testnet.bscscan.com/tx/0x6e41f96a47c3f6adc7ed2411fa08e93297248ee83a6ee831a96bd94ebe540f39) |
+| Sent a reminder | [`0x5fbea48a…ab86d43c`](https://testnet.bscscan.com/tx/0x5fbea48aca99b9d092854a45a5e977d3e3f729fe079228eff05a8cd9ab86d43c) |
+| Stopped vouching for someone | [`0xeba53ba0…b211c03e`](https://testnet.bscscan.com/tx/0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e) |
 
-[The evidence page](docs/EVIDENCE.md) lists these and more, 32 in all, with full hashes, times and gas.
+[The evidence page](docs/EVIDENCE.md) lists these and more, 49 in all, with full hashes, times and gas. It includes the purchase filmed for the demo video, which used an earlier version of the contracts.
 
 These purchases were made between our own test accounts. The money isn't real, but the transactions are.
 
@@ -223,7 +225,7 @@ There is no backend and no database. The website is a set of static files, and e
 | [`web/src/zama/`](web/src/zama) | Encrypting and decrypting in the browser |
 | [`web/src/vouch/`](web/src/vouch) | Finding routes, and talking to the contracts |
 | [`web/src/app/`](web/src/app) | The app's screens |
-| [`docs/PRIVACY.md`](docs/PRIVACY.md) | The full threat model, and [a privacy bug our own tests caught](docs/PRIVACY.md#a-bug-our-privacy-tests-caught) |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | The full threat model, with [a bug our tests caught](docs/PRIVACY.md#a-bug-our-privacy-tests-caught) and [two gaps our own review found](docs/PRIVACY.md#two-gaps-our-own-review-found), all fixed |
 
 ## Run it yourself
 
@@ -270,7 +272,7 @@ npm run build
 npm test
 ```
 
-There are 48 contract tests and 65 app tests, and all of them run on every push. They cover who can read what, declined payments, vetoes, settling, collecting and the cost of the longest route.
+There are 52 contract tests and 66 app tests, and all of them run on every push. They cover who can read what, declined payments, vetoes, settling, collecting and the cost of the longest route.
 
 ### Deploy your own copy
 
@@ -301,7 +303,7 @@ Then copy `web/.env.example` to `web/.env`, fill in the two addresses it prints,
 
 | Area | Where it stands |
 | --- | --- |
-| ✅ **Fits Zama's limits** | The longest route, four hops, uses 4,986,032 of the 20,000,000 units of encrypted computing allowed per transaction. [A test](contracts/test/cost.test.ts) checks this on every push. |
+| ✅ **Fits Zama's limits** | The longest route, four hops, uses 5,093,032 of the 20,000,000 units of encrypted computing allowed per transaction. [A test](contracts/test/cost.test.ts) checks this on every push. |
 | ✅ **Small fees** | A payment through one friend uses about 1.4 million gas, which cost 0.00014 test BNB. |
 | ✅ **No admin keys** | There is nothing to hand over, and nothing to steal. |
 | ✅ **Copes with network trouble** | The app tries again by itself, has a second server to fall back on, and starts encrypting before you press Pay. |
