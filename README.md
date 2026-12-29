@@ -1,147 +1,251 @@
-# Vouch
+<p align="center"><img src="web/public/icon-180.png" alt="" width="84"></p>
+<h1 align="center">Vouch</h1>
+<p align="center"><strong>Pay through people who trust you. The amounts stay encrypted.</strong></p>
 
-[![Contracts](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml)
-[![Web app](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg)](https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml)
+<p align="center">
+  <a href="https://vouch-credit.netlify.app"><strong>Open the live app</strong></a> ·
+  <a href="https://youtu.be/88uaY-HktWw"><strong>Watch the demo (2 min 19 s)</strong></a> ·
+  <a href="#run-it-yourself">Run it yourself</a> ·
+  <a href="docs/EVIDENCE.md">See the transactions</a> ·
+  <a href="docs/PRIVACY.md">Privacy model</a>
+</p>
 
-**Pay through people who trust you. The amounts stay encrypted.**
+<p align="center">
+  <a href="https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml"><img src="https://github.com/EcstaceeLOR/Vouch/actions/workflows/contracts.yml/badge.svg" alt="Contract tests"></a>
+  <a href="https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml"><img src="https://github.com/EcstaceeLOR/Vouch/actions/workflows/web.yml/badge.svg" alt="Web app tests"></a>
+</p>
 
-**[Open Vouch](https://vouch-credit.netlify.app)** (BSC testnet)
+**Vouch lets you buy from someone you've never met, on the word of a friend.** You vouch for people you know, up to a limit only you can see. They can then pay strangers through a chain of friends that leads to the seller. Nobody locks up a deposit, and no money moves until friends settle up.
 
-![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.png)
+A smart contract checks every limit, but it never sees a number. The limits, debts and amounts stay encrypted the whole time, using Zama's fully homomorphic encryption (FHE).
 
-Vouch turns everyday trust into spending power. You vouch for people you know, up to a limit only you can see. They can then pay people they have never met, through a chain of trust that leads back to them. If trust breaks, you veto, and new credit stops at once.
+![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.webp)
 
-Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
+| At a glance | |
+| --- | --- |
+| **What it is** | A private credit network for people who already buy and sell on trust |
+| **What's new** | Credit without collateral, limits that are checked while still encrypted, and a way to stop trusting someone that nobody else can see |
+| **What stays encrypted** | Every limit, debt, amount and deadline, and whether a payment was accepted |
+| **Where it runs** | BSC testnet, with a [live app](https://vouch-credit.netlify.app) and [two verified contracts](#check-it-on-bscscan) |
+| **Built for** | The Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon) |
 
-> **Status: live on BSC testnet.** The web app covers the whole flow: vouch, pay later or now, request a payment, set deadlines, settle up, collect and stop vouching.
->
-> MetaMask may warn about the site. It does this for many addresses on free hosting such as `netlify.app`, before looking at the page. You can also [run it locally](#run-it-locally).
+**Contents:** [The problem](#the-problem) · [How it works](#how-vouch-solves-it) · [Inside the app](#inside-the-app) · [What stays private](#what-stays-private) · [Why Zama](#why-it-needs-zama) · [Guarantees](#what-the-contracts-guarantee) · [Transactions](#check-it-on-bscscan) · [Architecture](#architecture) · [Run it yourself](#run-it-yourself) · [Mainnet](#ready-for-mainnet) · [Limits](#what-to-know-before-trusting-it)
 
 ## The problem
 
-Many small traders run on credit from suppliers, because bank finance is hard to get. That credit stops at people they know personally. A trusted buyer is a stranger one street over.
+You want a $50 bag from Kenny. Payday is Friday. Kenny doesn't know you, but your friend Maryam knows you both.
 
-Networks that pass credit along chains of trust already exist, but on a public blockchain they show everyone who trusts whom and for how much. Few people want to publish that.
+At a real market, Maryam says "I know them, they'll pay", and you walk away with the bag. Onchain, Maryam's word is worth nothing.
 
-## How it works
+| What you could use today | Why it doesn't help |
+| --- | --- |
+| **Onchain loans** | Most ask you to lock up more than you borrow. If you had that, you would just pay. |
+| **Pay-later apps** | A company decides if you can be trusted, and sees what you buy. |
+| **Credit at the shop** | It works, but only with sellers who know you personally. |
+| **Trust on a public blockchain** | Everyone can see who you trust, how much, and what you owe. |
 
-1. Ada vouches for Bola. Bola vouches for Chidi. Each limit is encrypted.
-2. Chidi has no money but wants to buy from Ada. The two have never met.
-3. Chidi pays Ada through Bola. The contract checks both hidden limits without decrypting them.
-4. If both limits allow it, Chidi now owes Bola, and Bola owes Ada. If either one doesn't, nothing moves.
-5. Debts are settled later in confidential USDC.
+### What this looks like for a small trader
 
-A veto is just a new limit of zero. Onchain it looks the same as raising the limit, so nobody watching can tell that you cut someone off.
+*An example, not a real person.* Every Monday a trader takes $300 of stock on credit from a supplier who has known them for years. One Monday the supplier has nothing left. Another supplier two streets away has plenty, but has never met the trader and wants cash. The stall stays half empty all week.
+
+The two suppliers have known each other for ten years. That trust was there all along, but nobody could use it.
+
+**With Vouch,** the trader pays the second supplier through the first one. By evening the stall is full. The trader settles later with the supplier they already know, and no rival on the street can see what anyone owes.
+
+## How Vouch solves it
+
+<table>
+  <tr>
+    <td width="42%"><img src="docs/images/step-1.webp" alt="Vouching for Maryam with a limit of $200"></td>
+    <td><h3>1. Vouch for a friend</h3>Choose the most they may ever owe you. Your browser encrypts the number before it leaves your device. Not even your friend can read it.</td>
+  </tr>
+  <tr>
+    <td width="42%"><img src="docs/images/step-2.webp" alt="A $50 payment going from you, through Maryam, to Kenny"></td>
+    <td><h3>2. Pay someone you've never met</h3>Vouch finds the way: Kenny trusts Maryam, and Maryam trusts you. If $50 fits both hidden limits, Maryam owes Kenny $50 and you owe Maryam $50. No money leaves your wallet.</td>
+  </tr>
+  <tr>
+    <td width="42%"><img src="docs/images/step-3.webp" alt="The same two payments, seen twice. Kenny sees that one brought $5.00 and the other was declined. To everyone else both look the same, with the amounts covered"></td>
+    <td><h3>3. Nobody else sees the amount</h3>The public can see who paid whom, and when. The amount is hidden, and so is the answer. In this picture one payment was declined, and only the people in it can tell which.</td>
+  </tr>
+  <tr>
+    <td width="42%"><img src="docs/images/step-4.webp" alt="Collecting $30 from Maryam, who agreed to it in advance"></td>
+    <td><h3>4. Get paid back</h3>Set a deadline that only the two of you can read, and send a reminder. A friend can also agree to automatic repayment. After the deadline, one tap collects it, never more than they agreed to.</td>
+  </tr>
+  <tr>
+    <td width="42%"><img src="docs/images/step-5.webp" alt="Stopping vouching for someone, which nobody else can tell"></td>
+    <td><h3>5. Stop whenever you like</h3>If trust breaks, set the limit to zero. New credit stops at once. Onchain it looks the same as raising the limit, so nobody can tell that you cut someone off.</td>
+  </tr>
+</table>
 
 ### What if nobody you know knows the seller?
 
-Vouch looks up to four people deep, so most of the time you don't need to know who connects you. If nobody does, there are three ways forward:
+<table>
+  <tr>
+    <td width="34%"><img src="docs/images/connect.png" alt="The Pay screen when nobody connects the buyer to the seller. It lists the vouches that would, each with an Ask button"></td>
+    <td>
+      Vouch looks up to four people deep, so you often don't need to know who connects you. If nobody does, you still have three ways to pay.<br><br>
+      <strong>See who could connect you.</strong> The app names the exact vouch that would open the way, such as "Kenny vouches for Maryam", with a code to ask for it on the spot. When it happens, your screen updates by itself.<br><br>
+      <strong>Use someone everybody knows.</strong> Markets have union leaders, cooperatives and big shops. If the sellers vouch for the cooperative and it vouches for its members, any member can buy from any of those sellers. The cooperative takes the risk: if a member doesn't pay, it still owes the seller.<br><br>
+      <strong>Pay now.</strong> Send confidential USDC straight from your balance. Nobody has to vouch, nobody owes anything, and the amount is still hidden.
+    </td>
+  </tr>
+</table>
 
-- **See who could connect you.** The app names the exact vouch that would open a route, such as "Kenny vouches for Maryam", and gives you a code to ask for it on the spot. When it happens, your payment screen updates by itself.
-- **Use someone everybody knows.** Markets have union leaders, cooperatives and big shops. If the sellers vouch for the cooperative and it vouches for its members, any member can buy from any of those sellers, within the limits. This needs no special account. The cooperative takes the risk: if a member doesn't pay, it still owes the seller.
-- **Pay now.** Send confidential USDC straight from your balance. Nobody has to vouch, nobody owes anything, and the amount is still hidden from everyone else.
+## Inside the app
 
-## Who can see what
-
-| Information | Who can see it |
-|---|---|
-| A credit limit | Only the person who set it, not even the friend |
-| A debt | Only the debtor and the creditor |
-| A payment's amount and result | The payer, the payee and the people it passed through |
-| How much was settled | The debtor and the creditor |
-| How much someone paid from their balance | The payer and the payee |
-| The date a debt should be paid by, and the most a creditor may collect | The debtor and the creditor |
-| Addresses, who vouched for whom, routes, who paid, settled with, reminded, agreed with or collected from whom, and timing | Everyone |
-
-### Known limits
-
-- People in the middle of a route can see the amount that passed through them. They would learn it anyway, because their own debts change by that amount.
-- A payer learns whether a payment was accepted. Repeated attempts can narrow down a hidden limit. A daily cap slows this but doesn't stop it.
-- Vouch can't force anyone to repay. A pay-by date is a request, and nothing is taken unless the debtor agreed in advance to let the creditor collect. Even then they can stop it, or not have the money. You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
-- The code has not been audited. Use test tokens only.
-
-The [privacy and threat model](docs/PRIVACY.md) covers what can still be worked out, who you have to trust, and a privacy bug our tests caught.
-
-## Why it needs Zama
-
-The contract has to compare and update secrets that belong to different people who don't share them with each other. Zama's fully homomorphic encryption lets a smart contract do that maths while the numbers stay encrypted.
-
-Zero-knowledge proofs alone wouldn't be enough, because whoever makes the proof has to know every secret in it, and no one here knows both limits. Vouch does use them for one job: Zama's library attaches a proof to every encrypted amount, made in the browser, showing that the amount is valid without revealing it.
-
-## Live contracts
-
-On BSC testnet (chain 97), settling in [Zama's test cUSDC](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78):
-
-| | Vouch | Repayments |
-|---|---|---|
-| What it does | Limits, debts, payments and settling | Dates, reminders and agreed repayment |
-| Address | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
-| Source code | [Verified on Sourcify](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [Verified on Sourcify](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
-| Deployment | [`0xeeb03a8c`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) | [`0xa1c57041`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
-
-`Repayments` works next to `Vouch` and can't change a debt itself. It can only send a debtor's money to `Vouch`, within what they agreed to.
-
-### A real run
-
-These transactions were sent through the web app on December 28, 2026. Look for the amounts: they aren't there.
-
-| Step | What happened | Transaction |
-|---|---|---|
-| 1 | Ada vouches for Bola, up to a hidden limit | [`0xd07d5b46`](https://testnet.bscscan.com/tx/0xd07d5b46bdce33f85ef7ce7fb43e608627aef369b85470b1c65d062148ba5636) |
-| 2 | Bola vouches for Chidi | [`0x0069a1fa`](https://testnet.bscscan.com/tx/0x0069a1fafb11242fb8aeec84f543f7ff819557d15f878bbe7b6da1f15305953f) |
-| 3 | Chidi pays Ada through Bola: accepted | [`0x9aa1e8ae`](https://testnet.bscscan.com/tx/0x9aa1e8ae96c199dcfb560f90dfe6048c0ca661043f415afd504e4e094576608d) |
-| 4 | Bola vetoes Chidi | [`0x3299ef04`](https://testnet.bscscan.com/tx/0x3299ef04d0ab29f7fdaef3a91b6ca938377a60e3a6ded67e12dd95a97c249d15) |
-| 5 | Chidi tries to pay again: declined | [`0x34d51f98`](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) |
-| 6 | Chidi settles with Bola in confidential USDC | [`0x9ba1782d`](https://testnet.bscscan.com/tx/0x9ba1782d4489e7d331beb1b0863fefaa6a1cd34aa40648c95aed7665c53b0748) |
-| 7 | Bola records that Chidi also paid some in cash | [`0xdb894ed5`](https://testnet.bscscan.com/tx/0xdb894ed59453119cc4262fac1f455491995c973573696d1d6a28907a20856d06) |
-| 8 | Chidi pays Bola on credit | [`0xc3f40db4`](https://testnet.bscscan.com/tx/0xc3f40db4e59f7c89195c1fa91c5cf19f376a3b8cf0f06c1dc7e8f9e200ba6e3a) |
-| 9 | Bola asks to be paid by a hidden date | [`0xa02ef5d7`](https://testnet.bscscan.com/tx/0xa02ef5d7bf08f919cc29c45f9dfe09fe4af0490f9dc218ae97b878f826ec9ec3) |
-| 10 | Chidi agrees that Bola can collect it | [`0xad6a2d73`](https://testnet.bscscan.com/tx/0xad6a2d739ae05b9dbf2a3d69573183677b25e5324a0e57f149a1fe1b5fbf5b00) |
-| 11 | The date has passed, so Bola collects the debt | [`0xdca253e8`](https://testnet.bscscan.com/tx/0xdca253e88597f19069c9f0a3dc907a5f17ae5013d8d7b029a395b34fbeaf168c) |
-
-The purchase in the demo video is real too: [Kenny vouches for Maryam](https://testnet.bscscan.com/tx/0xf7d4fe60c2e48c8f2ce8f1384c4f6aea3e8611b59278c768a17eeaa366955e30), [Maryam vouches for the buyer](https://testnet.bscscan.com/tx/0x35955bbc49da36fdc69d65493b296c148b6f872b7730dc84969f8397fdd0cad2), [the buyer pays Kenny $50](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33), and Kenny later [collects it](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) from Maryam, who had [agreed](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09).
-
-So is a [payment straight from a balance](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb): no vouch, no debt, and still no amount to see.
-
-### Cost of a payment
-
-Zama limits how much encrypted computing one transaction can do, measured in HCU. Four hops is the longest route Vouch allows, and it uses about a quarter of the limit.
-
-| Hops | Total HCU (limit 20,000,000) | HCU in sequence (limit 5,000,000) |
-|---|---|---|
-| 1 | 1,377,032 | 934,000 |
-| 2 | 2,580,032 | 959,000 |
-| 3 | 3,783,032 | 984,000 |
-| 4 | 4,986,032 | 1,009,000 |
-
-`contracts/test/cost.test.ts` measures this on every push. The limits were read from Zama's contract on BSC testnet.
-
-The fee doesn't reveal the result either. On the same route, [a declined payment](https://testnet.bscscan.com/tx/0x34d51f98994c584c97b2370373401495713cd8c849a84f2cb1083a2200fc4faf) used 1,386,063 gas and [the accepted one after it](https://testnet.bscscan.com/tx/0x68ba989dfbb4ceac38bbae5b0c08fa0639e208d9df336fc0bed341f5132a6af9) used 1,386,051. The difference of 12 is one zero byte in the random encrypted data, which costs less to send.
-
-## The app
+**Home** shows what you're owed, what you owe, and what to do next. One free signature opens all your numbers, and only on your device.
 
 ![The app's home screen: what you're owed, what you owe, what's due and to whom, your people with how much of each limit is used, and recent payments](docs/images/home.png)
 
-- **Pay later, or pay now.** Paying later moves no money: the Pay screen says who you'll owe and how much before you confirm. Paying now sends confidential USDC from your balance.
-- **It shows who can connect you.** When there's no route to a seller, you see which vouch would open one, with a code to ask for it.
-- **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
-- **Deadlines and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. Both are on the home page, next to what each person owes. The deadline is encrypted for the two of you.
-- **Automatic repayment.** Someone who owes you can agree in advance that you may collect the debt once the deadline has passed, like a direct debit. You press Collect, and it comes out of their confidential USDC. It never takes more than they agreed to or more than they owe, and they can stop it before then.
-- **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
-- **Payment links, codes and receipts.** A seller makes a request and the page changes to "paid" once the money or the promise has arrived. A receipt for a payment from a balance is checked on the network, so it can't be faked.
-- **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.
-- **Automatic routes.** Vouch finds who a payment can go through, and offers another way if it's declined.
+**The same payments, seen by you and by everyone else.** The app shows both, so you always know what you're giving away. Names are saved only on your device, so other people see addresses instead.
 
-  <img src="docs/images/connect.png" width="320" alt="The Pay screen when nobody connects the buyer to the seller: it lists the vouches that would, each with an Ask button">
-- **Invite links** let a friend vouch for you in two steps.
+![Four phone screens. Paying Kenny $50 through Maryam. Your own activity, with every amount. The public view of the same payments, with every amount covered. What one person owes you, with a deadline and automatic repayment](docs/images/screens.webp)
 
-## Run it locally
+It also has payment links and QR codes, a request page that changes to "paid" by itself, receipts that are checked against the blockchain, a history that explains every debt, and a dark mode. It works on phones and computers.
 
-You need Node.js 24 or later.
+## What stays private
 
-### Web app
+| Information | Who can read it |
+| --- | --- |
+| A credit limit | Only the person who set it, not even the friend |
+| A debt | The two people it's between |
+| A payment's amount, and whether it was accepted | The payer, the seller and the people it passed through |
+| How much was settled, collected or paid in cash | The two people it's between |
+| How much someone paid from their balance | The payer and the seller |
+| A deadline, and the most someone may collect | The two people it's between |
+| Which limit stopped a declined payment | Nobody |
+| Addresses, who vouches for whom, routes, who paid, settled with, reminded or collected from whom, and when | Everyone |
 
-The app uses the live contract, so you need a browser wallet with a little test BNB on BSC testnet. New users see where to get some.
+### Can you tell which is which?
+
+One of these transactions cut someone off. The other trusted them again.
+
+| | Transaction A | Transaction B |
+| --- | --- | --- |
+| Link | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) | [`0x611cc70e…1a8e2e52`](https://testnet.bscscan.com/tx/0x611cc70ed823eebecaa6158a07b80700590026c33c0c07428f1e91281a8e2e52) |
+| Function | `vouch` | `vouch` |
+| Event | `Vouched` | `Vouched` |
+| Gas used | 325,031 | 325,031 |
+
+Transaction A set the limit to zero. Only the person who sent it could know that.
+
+Payments work the same way. On one route, [a declined payment](https://testnet.bscscan.com/tx/0xc7a11e20dcb0b95763336bce03787d7911611740090b71d76a3a40dfcc01656c) used 1,403,101 gas and [an accepted one](https://testnet.bscscan.com/tx/0xaa5193a906fc0b1a4ccb90f97df337409159c5ca9eeacbf91b4622b3c592181f) used 1,403,113. The difference of 12 is one zero byte in the random encrypted data.
+
+## Why it needs Zama
+
+The contract has to compare numbers that belong to different people who won't show them to each other. This is the heart of [`pay`](contracts/contracts/Vouch.sol):
+
+```solidity
+// For every hop. The amount, the limit and the answer are all encrypted.
+euint64 room = FHE.add(_limit[to][from], _owes[to][from]);
+euint64 needed = FHE.add(_owes[from][to], amount);
+ok = FHE.and(ok, FHE.le(needed, room));
+
+// Later: the full amount if every hop had room, or zero. The transaction succeeds either way.
+euint64 moved = FHE.select(ok, amount, FHE.asEuint64(0));
+```
+
+**Why not zero-knowledge proofs alone?** Whoever makes a proof has to know every secret in it, and here nobody knows both limits. Vouch does use them for one job: every encrypted amount comes with a proof, made in the browser, that it's valid.
+
+**What Zama is used for:** encrypted limits, debts, amounts, deadlines and answers in both contracts, permission for each person to read only their own numbers, and settling in Zama's confidential test USDC (ERC-7984).
+
+## What the contracts guarantee
+
+These rules are enforced onchain, not only in the app.
+
+- **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
+- **Nobody can owe you more than the limit you gave them.** That's the most you can lose on each person, even if several work together against you.
+- **Settling can't be faked.** A debt falls only by what the token really moved, and anything extra goes straight back.
+- **Nothing is collected without consent.** Collecting needs an agreement from the debtor, waits until the deadline has passed in every time zone, and never takes more than they agreed to or owe. They can stop it at any time before then.
+- **Nobody is in charge.** The contracts have no owner, no pause switch and no upgrades, so nobody can change the rules or give themselves access, including us.
+
+## Check it on BscScan
+
+| Contract | Address | Source code |
+| --- | --- | --- |
+| **Vouch**: limits, debts, payments, settling and history | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [Verified, exact match](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) |
+| **Repayments**: deadlines, reminders and automatic repayment | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [Verified, exact match](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
+| **cUSDC**: Zama's confidential test USDC | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) | Made by Zama |
+
+**The $50 bag, from start to finish.** This is the purchase in the demo video. Open any of these and look for the amount: it isn't there. For the video, the deadline was set in the past, so that the money could be collected the same day.
+
+| Step | What happened | Transaction |
+| ---: | --- | --- |
+| 1 | Kenny vouches for Maryam | [`0xf7d4fe60…66955e30`](https://testnet.bscscan.com/tx/0xf7d4fe60c2e48c8f2ce8f1384c4f6aea3e8611b59278c768a17eeaa366955e30) |
+| 2 | Maryam vouches for you | [`0x35955bbc…fdd0cad2`](https://testnet.bscscan.com/tx/0x35955bbc49da36fdc69d65493b296c148b6f872b7730dc84969f8397fdd0cad2) |
+| 3 | You pay Kenny $50 through Maryam | [`0x4b40061f…9f08fa33`](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33) |
+| 4 | Kenny sets Maryam a deadline | [`0xe69c5143…9e4c21a1`](https://testnet.bscscan.com/tx/0xe69c5143563a6dd6f518235aa7f82aa03f851ebd8a3ae9a41887f27a9e4c21a1) |
+| 5 | Maryam agrees to repay automatically | [`0xa02aea82…d4b8bf09`](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09) |
+| 6 | Kenny collects the $50 | [`0x9e6b2dac…746ab846`](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) |
+
+**Everything else the app can do,** sent through the live site:
+
+| What happened | Transaction |
+| --- | --- |
+| Paid $20 straight from a balance, with no vouch and no debt | [`0xe9f5d6a8…fb4bfaeb`](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb) |
+| Tried to pay $150 with a $100 limit: declined, nothing moved | [`0xc7a11e20…cc01656c`](https://testnet.bscscan.com/tx/0xc7a11e20dcb0b95763336bce03787d7911611740090b71d76a3a40dfcc01656c) |
+| Settled an $80 debt in confidential USDC | [`0x9fdca458…1345522c`](https://testnet.bscscan.com/tx/0x9fdca4584edb5c7c57b40b91315d3cfb0fdf39b43e53922cd82a55fa1345522c) |
+| Recorded $5 paid back in cash | [`0xf68d0248…8b34d8dd`](https://testnet.bscscan.com/tx/0xf68d02485bc4dd3f62134e6f15f78c5e8aab8e4a51c941c4bef775a18b34d8dd) |
+| Sent a reminder | [`0xb3d23f8a…007573f2`](https://testnet.bscscan.com/tx/0xb3d23f8a8f11b69763ccd4311922a964ee24868bb165e52e0c9863b4007573f2) |
+| Stopped vouching for someone | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) |
+
+[The evidence page](docs/EVIDENCE.md) lists these and more, 32 in all, with full hashes, times and gas.
+
+These purchases were made between our own test accounts. The money isn't real, but the transactions are.
+
+## Architecture
+
+![How Vouch fits together. In your browser, the Vouch app finds a route, Zama's SDK encrypts what you type, and your wallet signs every change. On BSC testnet, Vouch.sol holds limits, debts, payments and history, Repayments.sol handles deadlines and collecting, and cUSDC is the stablecoin. Zama's network does the maths on encrypted numbers and opens a number only for wallets the contract allowed. Vouch has no server of its own.](docs/images/architecture.webp)
+
+There is no backend and no database. The website is a set of static files, and everything that matters is in the contracts.
+
+**What happens to one payment**
+
+![One payment, step by step. Your browser encrypts $50, and Zama checks the encrypted amount and signs for it without seeing it. Your wallet sends the payment to Vouch.sol. The contract asks if it's inside Maryam's limit for you and Kenny's limit for Maryam, and gets an encrypted yes or no. Both debts are updated by $50 or by an encrypted zero, and the transaction succeeds either way. Everyone else sees who paid whom, but not the amount or the result. Zama opens each number only for the people the contract allowed.](docs/images/one-payment.webp)
+
+**Who can do what**
+
+| Who | Can | Cannot |
+| --- | --- | --- |
+| **The contracts** | Add, compare and store encrypted numbers | Read any of them, or be changed by anyone |
+| **Zama's network** | Do the maths, and open a number for someone the contract allowed | Decrypt with one operator alone. The key is split between several, so enough of them would have to work together |
+| **The website** | Show your numbers after you sign | Move anything without your wallet |
+| **People in the middle** | See the amount that passed through them | See anyone else's limits or other debts |
+| **Everyone else** | See who paid whom, and when | See an amount, a limit, a debt or a result |
+
+**Where to look in the code**
+
+| File or folder | What it does |
+| --- | --- |
+| [`contracts/contracts/Vouch.sol`](contracts/contracts/Vouch.sol) | The credit network: `vouch`, `pay`, settling, cash and history |
+| [`contracts/contracts/Repayments.sol`](contracts/contracts/Repayments.sol) | `setDate`, `remind`, `agree` and `collect`. It can't change a debt itself, only send a debtor's money to Vouch |
+| [`contracts/test/`](contracts/test) | Tests by topic. Start with [`privacy.test.ts`](contracts/test/privacy.test.ts) |
+| [`web/src/zama/`](web/src/zama) | Encrypting and decrypting in the browser |
+| [`web/src/vouch/`](web/src/vouch) | Finding routes, and talking to the contracts |
+| [`web/src/app/`](web/src/app) | The app's screens |
+| [`docs/PRIVACY.md`](docs/PRIVACY.md) | The full threat model, and [a privacy bug our own tests caught](docs/PRIVACY.md#a-bug-our-privacy-tests-caught) |
+
+## Run it yourself
+
+### Try the live app
+
+No installation. You need a browser wallet such as MetaMask with three accounts, and a little test BNB in each. It's free from [GHOST](https://ghostchain.io/faucet/bnb-testnet/), [Chainstack](https://faucet.chainstack.com/bnb-testnet-faucet) or [QuickNode](https://faucet.quicknode.com/binance-smart-chain/bnb-testnet), and 0.002 per account is plenty.
+
+Open [vouch-credit.netlify.app](https://vouch-credit.netlify.app). Call the accounts Kenny, Maryam and You. To change account, switch in your wallet, or press **Use another account** on the Wallet page.
+
+1. **As Kenny,** press **Vouch**, enter Maryam's address and $200.
+2. **As Maryam,** vouch for your own address with $100.
+3. **As Kenny,** press **Request**, enter $50 and copy the link.
+4. **As You,** open the link and press **Pay $50.00**. No money leaves your wallet.
+5. **As Kenny,** look at Home: Maryam owes you $50. Set a deadline or send a reminder.
+6. **As Maryam,** press **Settle up**. The app gives you free test USDC if you need it.
+7. **As anyone,** open **Activity** and press **Public view** to see what the rest of the world sees.
+
+To try automatic repayment, set the deadline to today in step 5, and agree to it as Maryam instead of settling. Kenny can collect once the day has ended everywhere, at 12:00 UTC the next day. Maryam needs enough test USDC by then.
+
+### Run the website on your computer
+
+You need [Node.js 24](https://nodejs.org) or later. The website uses the live contracts, so there is nothing else to set up.
 
 ```sh
 git clone https://github.com/EcstaceeLOR/Vouch.git
@@ -150,49 +254,73 @@ npm install
 npm run dev
 ```
 
-### Contracts
+Open http://localhost:5173 and follow the same steps as above. The first start can take a minute while it prepares its files.
+
+### Run the tests
 
 ```sh
-cd Vouch/contracts
+# The app: routes, history, deadlines, links and error messages
+cd Vouch/web
+npm test
+
+# The contracts, on a local chain with Zama's encryption simulated. No wallet needed.
+cd ../contracts
 npm install --legacy-peer-deps
 npm run build
 npm test
 ```
 
-### Deploy to BSC testnet
+There are 48 contract tests and 65 app tests, and all of them run on every push. They cover who can read what, declined payments, vetoes, settling, collecting and the cost of the longest route.
 
-Use a wallet made only for testing. The first command stores its private key in Hardhat's encrypted keystore, outside this project.
+### Deploy your own copy
+
+Use a wallet made only for testing. The first command keeps its private key in Hardhat's encrypted keystore, outside this project.
 
 ```sh
+cd Vouch/contracts
 npx hardhat keystore set BSC_TESTNET_PRIVATE_KEY
-npm run deploy:testnet
+npm run deploy:testnet -- --deployment-id my-copy
 ```
 
-In Windows PowerShell, use `npx.cmd` and `npm.cmd` if scripts are blocked. To use your own copy in the web app, set `VITE_VOUCH_ADDRESS` and `VITE_REPAYMENTS_ADDRESS` as shown in `web/.env.example`.
+The `--deployment-id` matters. Without it, Hardhat finds our record in this project and has nothing new to deploy.
 
-`--legacy-peer-deps` is needed because OpenZeppelin's confidential contracts still ask for an older version of Zama's library.
+Then copy `web/.env.example` to `web/.env`, fill in the two addresses it prints, and start the website.
 
-## Project layout
+### If something goes wrong
 
-| Path | What it is |
-|---|---|
-| `contracts/contracts/Vouch.sol` | The credit network |
-| `contracts/contracts/Repayments.sol` | Dates to pay by, reminders, and repayment agreed in advance |
-| `contracts/test/` | Tests, grouped by topic |
-| `docs/PRIVACY.md` | Privacy and threat model |
-| `contracts/ignition/` | Deployment script and the record of the live deployment |
-| `web/src/app/` | The app's screens and the live data behind them |
-| `web/src/landing/` | The public home page |
-| `web/src/vouch/` | Talking to the contract and finding routes |
-| `web/src/zama/` | Encrypting and decrypting in the browser |
-| `web/src/wallet/` | Connecting a wallet |
+| What you see | What to do |
+| --- | --- |
+| MetaMask warns about the live site | It does this for many addresses on free hosting such as `netlify.app`, before looking at the page. You can continue, or run the website on your computer. |
+| The first payment is slow | Your browser downloads a few megabytes of encryption files once. After that it's faster. |
+| "This wallet has no test BNB" | Use one of the faucets above. If one sends nothing, try the next. |
+| "Nobody connects you to…" | That's correct until someone vouches. Ask for the vouch it suggests, or choose **Pay now**. |
+| PowerShell says that scripts are disabled | Type `npm.cmd` and `npx.cmd` instead of `npm` and `npx`. |
+| `npm install` reports a conflict in `contracts` | Add `--legacy-peer-deps`. OpenZeppelin's confidential contracts still ask for an older version of Zama's library. |
 
-## Roadmap
+## Ready for mainnet?
 
-1. [Contracts live on BSC testnet](https://github.com/EcstaceeLOR/Vouch/milestones)
-2. Usable web app
-3. Hackathon submission by January 15, 2027
-4. Stretch: hide users' IP addresses by routing traffic through Nym
+| Area | Where it stands |
+| --- | --- |
+| ✅ **Fits Zama's limits** | The longest route, four hops, uses 4,986,032 of the 20,000,000 units of encrypted computing allowed per transaction. [A test](contracts/test/cost.test.ts) checks this on every push. |
+| ✅ **Small fees** | A payment through one friend uses about 1.4 million gas, which cost 0.00014 test BNB. |
+| ✅ **No admin keys** | There is nothing to hand over, and nothing to steal. |
+| ✅ **Copes with network trouble** | The app tries again by itself, has a second server to fall back on, and starts encrypting before you press Pay. |
+| ⬜ **Audit** | The contracts haven't been audited yet. |
+| ⬜ **A real stablecoin** | Settling uses Zama's test cUSDC. Any ERC-7984 token can be set when deploying. |
+| ⬜ **Guessing a limit** | Repeated payments can narrow down a hidden limit. A cap of 20 attempts a day slows this but doesn't stop it. |
+
+**What comes next:** an audit, a daily cap that each person sets for the people they vouch for, a way to refuse vouches you didn't ask for, and hiding internet addresses with a mixnet such as Nym.
+
+## What to know before trusting it
+
+- **It runs on a test network and hasn't been audited.** Don't use it with real money.
+- **Vouch can't force anyone to repay.** You can lose up to the limits you set, so only vouch for people you trust. If a payment passed through you and the payer never pays you back, you still owe the next person.
+- **Amounts are hidden. Relationships are not.** Anyone who knows that an address is yours can see who you're connected to. A separate address for Vouch helps.
+- **People in the middle see the amount that passes through them.** They would learn it anyway, because their own debts change by that much.
+- **Repeated payments can narrow down a hidden limit.** Each payer gets 20 attempts a day, which slows this down but doesn't stop it.
+- **You have to trust Zama's key holders, and the website you open.** If enough key holders worked together, they could decrypt everything. A fake copy of the website could read what you type, so check the address or run it yourself.
+
+The [privacy and threat model](docs/PRIVACY.md) covers each of these in detail.
 
 ## License
 
