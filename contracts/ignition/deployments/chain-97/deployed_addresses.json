@@ -1,5 +1,7 @@
 {
   "VouchModule#Vouch": "0x3d2CC19d77d49016c54e28857908799e8B0dBFDc",
   "VouchModule#VouchWithHistory": "0x8b4c428F742301c731155fa7f14a39fCa96C70ff",
-  "VouchModule#Repayments": "0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05"
+  "VouchModule#Repayments": "0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05",
+  "VouchModule#VouchClosedToStrangers": "0xF6Cf21c30170542Af6e0D880c85084758A9a1344",
+  "VouchModule#RepaymentsClosedToStrangers": "0xecFB1054002A80752613bba03A7371aBB9d003A5"
 }
