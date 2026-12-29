@@ -6,20 +6,62 @@ These are our own test accounts and the money isn't real, but the transactions a
 
 ## Check one yourself
 
-1. Open a payment, such as [the $50 bag](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33).
+1. Open a payment, such as [the $50 bag](https://testnet.bscscan.com/tx/0x75f096dcfb98dd8ddc2aa9383c42608b571d6f56779d08d427b6641744b0170d).
 2. Look at **Input Data**. You'll find the people on the route, one 32-byte encrypted value, and its proof.
 3. Look at **Logs**. The event names the payer, the seller and the route. It has no amount, and it doesn't say whether the payment was accepted.
 
-## The contracts
+## The live contracts
 
 | Contract | Address | Deployed in |
 | --- | --- | --- |
-| Vouch | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
-| Repayments | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [`0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
+| Vouch | [`0xF6Cf21c30170542Af6e0D880c85084758A9a1344`](https://testnet.bscscan.com/address/0xF6Cf21c30170542Af6e0D880c85084758A9a1344) | [`0x2a945b89db79d4693c11c456eee699f5b5f9a7ff31e417df75c194bc3126fddd`](https://testnet.bscscan.com/tx/0x2a945b89db79d4693c11c456eee699f5b5f9a7ff31e417df75c194bc3126fddd) |
+| Repayments | [`0xecFB1054002A80752613bba03A7371aBB9d003A5`](https://testnet.bscscan.com/address/0xecFB1054002A80752613bba03A7371aBB9d003A5) | [`0x33403936b7ea3575abc88edfd390e7b79d066af3810bda08cd142b363c4c9216`](https://testnet.bscscan.com/tx/0x33403936b7ea3575abc88edfd390e7b79d066af3810bda08cd142b363c4c9216) |
 
-Both are verified on Sourcify as exact matches: [Vouch](https://repo.sourcify.dev/97/0x8b4c428F742301c731155fa7f14a39fCa96C70ff), [Repayments](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05).
+Both are verified on Sourcify as exact matches: [Vouch](https://repo.sourcify.dev/97/0xF6Cf21c30170542Af6e0D880c85084758A9a1344), [Repayments](https://repo.sourcify.dev/97/0xecFB1054002A80752613bba03A7371aBB9d003A5).
 
-## The $50 bag in the demo video
+### The $50 bag, from start to finish
+
+| Time (UTC) | What happened | Gas | Transaction |
+| --- | --- | ---: | --- |
+| Dec&nbsp;29,&nbsp;20:30 | Kenny vouches for Maryam, up to a hidden limit | 728,139 | [`0x08be523f37cb828354ad81056aece22287be267e1c5987d33e07a366ac435868`](https://testnet.bscscan.com/tx/0x08be523f37cb828354ad81056aece22287be267e1c5987d33e07a366ac435868) |
+| Dec&nbsp;29,&nbsp;20:30 | Maryam vouches for Ecstacee, up to a hidden limit | 728,147 | [`0xbcdda6edc90afc3fcad04bdedefe6056693d4002deafcb93838f28da45a292d1`](https://testnet.bscscan.com/tx/0xbcdda6edc90afc3fcad04bdedefe6056693d4002deafcb93838f28da45a292d1) |
+| Dec&nbsp;29,&nbsp;20:31 | Ecstacee pays Kenny $50 through Maryam | 1,536,995 | [`0x75f096dcfb98dd8ddc2aa9383c42608b571d6f56779d08d427b6641744b0170d`](https://testnet.bscscan.com/tx/0x75f096dcfb98dd8ddc2aa9383c42608b571d6f56779d08d427b6641744b0170d) |
+| Dec&nbsp;29,&nbsp;20:35 | Kenny asks Maryam to pay by a hidden date | 363,975 | [`0xe989cf636be69905c14816e2ae7f8ac43a21c85cee8616f8c03cfbfa3cf9b1bd`](https://testnet.bscscan.com/tx/0xe989cf636be69905c14816e2ae7f8ac43a21c85cee8616f8c03cfbfa3cf9b1bd) |
+| Dec&nbsp;29,&nbsp;20:35 | Kenny reminds Maryam | 34,432 | [`0x5fbea48aca99b9d092854a45a5e977d3e3f729fe079228eff05a8cd9ab86d43c`](https://testnet.bscscan.com/tx/0x5fbea48aca99b9d092854a45a5e977d3e3f729fe079228eff05a8cd9ab86d43c) |
+| Dec&nbsp;29,&nbsp;20:36 | Maryam agrees to repay automatically | 390,922 | [`0x48212b153987259f3b2b66caaf3eade009ca10762621bf012301edcf4ec67af5`](https://testnet.bscscan.com/tx/0x48212b153987259f3b2b66caaf3eade009ca10762621bf012301edcf4ec67af5) |
+| Dec&nbsp;29,&nbsp;20:38 | Kenny collects the $50 from Maryam | 2,177,065 | [`0x0cf9f3e227a1dfa42855774e4be34c53d4f255e331f769846f4ac56bf83a1a05`](https://testnet.bscscan.com/tx/0x0cf9f3e227a1dfa42855774e4be34c53d4f255e331f769846f4ac56bf83a1a05) |
+
+The app's clock was moved back when Kenny set the deadline, so that it had already passed and the money could be collected the same day. The contract used its own clock, as always.
+
+### Everything else
+
+| Time (UTC) | What happened | Gas | Transaction |
+| --- | --- | ---: | --- |
+| Dec&nbsp;29,&nbsp;20:36 | Ecstacee settles $50 with Maryam in confidential USDC | 1,938,530 | [`0x10ffaa1ed86bf5d7e21bfefb9bcb0227df473f22e458e649fbbce33564f1711f`](https://testnet.bscscan.com/tx/0x10ffaa1ed86bf5d7e21bfefb9bcb0227df473f22e458e649fbbce33564f1711f) |
+| Dec&nbsp;29,&nbsp;20:41 | Maryam stops vouching for Ecstacee | 325,019 | [`0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e`](https://testnet.bscscan.com/tx/0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e) |
+| Dec&nbsp;29,&nbsp;20:41 | Maryam vouches for Ecstacee again | 325,019 | [`0x0914f4a2747dc156632f6cf0f1dd5c385b873e8dc9ec6138089bd08a62141771`](https://testnet.bscscan.com/tx/0x0914f4a2747dc156632f6cf0f1dd5c385b873e8dc9ec6138089bd08a62141771) |
+| Dec&nbsp;29,&nbsp;20:42 | Ecstacee tries to pay $150, over the limit: declined | 1,419,971 | [`0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119`](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) |
+| Dec&nbsp;29,&nbsp;20:43 | Ecstacee pays $5 on the same route: accepted | 1,437,033 | [`0x26eca20a8ded4323c1a2c8d2ab64049930183ce8640bc2ed71e79383650fce0f`](https://testnet.bscscan.com/tx/0x26eca20a8ded4323c1a2c8d2ab64049930183ce8640bc2ed71e79383650fce0f) |
+| Dec&nbsp;29,&nbsp;20:44 | Maryam records that Ecstacee paid the $5 in cash | 618,820 | [`0x6e41f96a47c3f6adc7ed2411fa08e93297248ee83a6ee831a96bd94ebe540f39`](https://testnet.bscscan.com/tx/0x6e41f96a47c3f6adc7ed2411fa08e93297248ee83a6ee831a96bd94ebe540f39) |
+| Dec&nbsp;29,&nbsp;20:45 | Kenny records that Maryam paid the $5 in cash | 618,796 | [`0xab2a1b46ff1ec7c0f38f4e10297148a5f55337a6c118e26735bceef4331d59dd`](https://testnet.bscscan.com/tx/0xab2a1b46ff1ec7c0f38f4e10297148a5f55337a6c118e26735bceef4331d59dd) |
+| Dec&nbsp;29,&nbsp;20:46 | Ecstacee pays $5 on the same route again: accepted | 1,419,995 | [`0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047`](https://testnet.bscscan.com/tx/0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047) |
+
+What to compare:
+
+- **Stopping and starting look the same.** Maryam stopped vouching in [`0xeba53ba0…`](https://testnet.bscscan.com/tx/0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e) and started again in [`0x0914f4a2…`](https://testnet.bscscan.com/tx/0x0914f4a2747dc156632f6cf0f1dd5c385b873e8dc9ec6138089bd08a62141771). Both called `vouch` and sent one `Vouched` event. Each used 325,019 gas.
+- **Declined and accepted look the same.** The $150 payment in [`0x6273e44d…`](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) was declined and used 1,419,971 gas. The $5 payment in [`0x82ad2e5a…`](https://testnet.bscscan.com/tx/0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047) was accepted and used 1,419,995. The difference of 24 comes from zero bytes in the random encrypted data, which cost less to send.
+- **Fees follow public history, not the result.** The $5 payment in [`0x26eca20a…`](https://testnet.bscscan.com/tx/0x26eca20a8ded4323c1a2c8d2ab64049930183ce8640bc2ed71e79383650fce0f) used 17,062 more gas than the declined one. It was the fifth record in Maryam's history, and the contract keeps four records in each storage slot, so it had to open a new slot. Anyone can already count those records, and a declined payment would have opened the slot too.
+
+## Earlier contracts
+
+The demo video was filmed on an earlier version. We replaced it after [our own review found two privacy gaps](PRIVACY.md#two-gaps-our-own-review-found). The app works the same way, and these transactions are still there to check.
+
+| Contract | Address | Deployed in |
+| --- | --- | --- |
+| Vouch, earlier | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
+| Repayments, earlier | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [`0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
+
+### The purchase in the demo video
 
 | Time (UTC) | What happened | Gas | Transaction |
 | --- | --- | ---: | --- |
@@ -30,9 +72,9 @@ Both are verified on Sourcify as exact matches: [Vouch](https://repo.sourcify.de
 | Dec&nbsp;29,&nbsp;08:24 | Maryam agrees to repay automatically | 390,934 | [`0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09`](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09) |
 | Dec&nbsp;29,&nbsp;08:28 | Kenny collects the $50 from Maryam | 2,168,037 | [`0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846`](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) |
 
-The app's clock was moved back for step 4, so that the deadline had already passed and the collection could be filmed the same day. The contract used its own clock, as always.
+The deadline was set in the past here too, for filming.
 
-## Every other action, on the live site
+### A test of every action on the live site
 
 | Time (UTC) | What happened | Gas | Transaction |
 | --- | --- | ---: | --- |
@@ -49,13 +91,7 @@ The app's clock was moved back for step 4, so that the deadline had already pass
 | Dec&nbsp;29,&nbsp;14:59 | Maryam records that Ecstacee paid the $5 in cash | 601,770 | [`0xf68d02485bc4dd3f62134e6f15f78c5e8aab8e4a51c941c4bef775a18b34d8dd`](https://testnet.bscscan.com/tx/0xf68d02485bc4dd3f62134e6f15f78c5e8aab8e4a51c941c4bef775a18b34d8dd) |
 | Dec&nbsp;29,&nbsp;15:02 | Ecstacee pays Kenny $40 through Maryam | 1,403,089 | [`0x27b4fae67512c2f1e3dac13c8e1475a5270c32afe9b9d6b50fc1f88145b67f69`](https://testnet.bscscan.com/tx/0x27b4fae67512c2f1e3dac13c8e1475a5270c32afe9b9d6b50fc1f88145b67f69) |
 
-What to compare:
-
-- **Stopping and starting look the same.** Maryam stopped vouching in `0x049f7cca…` and started again in `0x611cc70e…`. Both called `vouch`, sent one `Vouched` event and used 325,031 gas.
-- **Declined and accepted look the same.** The $150 payment in `0xc7a11e20…` was declined and used 1,403,101 gas. The $5 payment in `0xaa5193a9…` was accepted and used 1,403,113. The difference of 12 is one zero byte in the random encrypted data, which costs less to send.
-- **The deadline** in `0x465a163a…` was also set with the app's clock moved back.
-
-## The first full run
+### The first full run
 
 | Time (UTC) | What happened | Gas | Transaction |
 | --- | --- | ---: | --- |
@@ -78,9 +114,9 @@ Zama limits how much encrypted computing one transaction can do, measured in HCU
 
 | Hops | Total HCU (limit 20,000,000) | HCU in sequence (limit 5,000,000) |
 | ---: | ---: | ---: |
-| 1 | 1,377,032 | 934,000 |
-| 2 | 2,580,032 | 959,000 |
-| 3 | 3,783,032 | 984,000 |
-| 4 | 4,986,032 | 1,009,000 |
+| 1 | 1,484,032 | 958,000 |
+| 2 | 2,687,032 | 983,000 |
+| 3 | 3,890,032 | 1,008,000 |
+| 4 | 5,093,032 | 1,033,000 |
 
 [`cost.test.ts`](../contracts/test/cost.test.ts) measures this on every push. The limits were read from Zama's contract on BSC testnet.
