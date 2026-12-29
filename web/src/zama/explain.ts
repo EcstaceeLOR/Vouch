@@ -1,6 +1,7 @@
 const MESSAGES: Record<string, string> = {
   NO_FEE_MONEY: 'This wallet has no test BNB for the network fee. Get some from a BSC testnet faucet, then try again.',
-  NOT_ENOUGH_USDC: 'You don’t have enough confidential USDC. Add more on the Wallet page, or settle a smaller amount.',
+  NOT_ENOUGH_USDC: 'You don’t have enough confidential USDC. Add more on the Wallet page, or send a smaller amount.',
+  NOT_A_PERSON: 'That address belongs to a contract, not to a person. Nothing was sent.',
   TRANSACTION_REVERTED: 'The network rejected the transaction, so nothing changed. Try again.',
   NO_CIPHERTEXT: 'Zama’s service hasn’t finished processing this yet. Wait a few seconds and try again.',
   SIGNING_REJECTED: 'You cancelled the request in your wallet. Try again when you’re ready.',
@@ -25,7 +26,7 @@ const REFUSALS: Record<string, string> = {
   TimeoutError: 'The network took too long to answer. Check your internet connection and try again.',
   ChainMismatchError: 'Your wallet is on a different network. Switch to BSC testnet and try again.',
   WaitForTransactionReceiptTimeoutError: 'This was sent, but the network is slow to confirm it. Check Activity before you try again.',
-  InsufficientFundsError: 'This wallet doesn’t have enough test BNB for the network fee.',
+  InsufficientFundsError: 'This wallet doesn’t have enough test BNB for the network fee. Get some from a BSC testnet faucet, then try again.',
 };
 
 /** Wallets answer with these numbers. */
@@ -67,6 +68,8 @@ function chain(error: unknown): Trouble[] {
 function known({ code, name, message = '', data }: Trouble): string | undefined {
   const refusal = REFUSALS[data?.errorName ?? ''] ?? REFUSALS[name ?? ''];
   if (refusal) return refusal;
+  // Wallets often wrap this in a number that only means something failed.
+  if (/insufficient funds|exceeds the balance of the account/i.test(message)) return REFUSALS.InsufficientFundsError;
   if (typeof code === 'number' && WALLET[code]) return WALLET[code];
   if (typeof code === 'string' && MESSAGES[code]) return MESSAGES[code];
   if (/out of memory|could not allocate|memory access/i.test(message)) return 'This device ran out of memory. Close some tabs or apps, then try again.';

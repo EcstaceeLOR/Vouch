@@ -5,7 +5,7 @@ import { REFRESH_EVERY, useStore } from './store.tsx';
 import { useHistory } from './useHistory.ts';
 
 export function Activity() {
-  const { mine, hasOlder, loadOlder } = useStore();
+  const { timeline, hasOlder, loadOlder } = useStore();
   const [view, setView] = useState<'mine' | 'public'>('mine');
   return (
     <>
@@ -19,7 +19,7 @@ export function Activity() {
       {view === 'public' ? <PublicHistory /> : (
         <>
           <p className="lead">Selling something? Wait until the payment shows an amount here before you hand it over.</p>
-          <History entries={mine} row={(e) => <EntryRow key={e.id} entry={e} />} hasOlder={hasOlder} loadOlder={loadOlder}>
+          <History entries={timeline} row={(e) => <EntryRow key={e.id} entry={e} />} hasOlder={hasOlder} loadOlder={loadOlder}>
             Payments you send, receive or pass along show up here, and so does settling up.
           </History>
         </>
@@ -40,7 +40,7 @@ function PublicHistory() {
   }, [update]);
   return (
     <>
-      <p className="lead">Anyone can see who paid whom, who it went through, who settled up, and when. Who vouches for whom is public too. Amounts and results stay covered, even for declined payments.</p>
+      <p className="lead">Anyone can see who paid whom, who it went through, who settled up, and when. Who vouches for whom is public too. Amounts and results stay covered, even for declined payments. A payment from someone’s balance is an ordinary transfer, so it’s on the block explorer instead, with its amount covered too.</p>
       <History entries={entries} row={(e) => <PublicRow key={e.id} entry={e} />} hasOlder={hasOlder} loadOlder={loadOlder}>
         Nobody has paid through Vouch yet.
       </History>

@@ -69,6 +69,14 @@ In an early version, every new debt started from the same encrypted zero. The fi
 
 Each debt now starts from its own random value minus itself: still zero, but unique. A test sends a payment along the longest route and checks that all eight debts are distinct and that each of the five people can read only their own.
 
+## Paying now instead of later
+
+Someone can also pay straight from their balance. This is an ordinary transfer of confidential USDC and doesn't go through Vouch's contracts. The payer and the payee can read the amount. Everyone can see the two addresses and the time, and that it wasn't a payment on credit.
+
+The app finds these payments by asking a public server for transfers to or from your address, then saves them in your browser. That server only searches about the last hour, so a payee who was away longer needs the payer's receipt link to see it listed. The balance is right either way. The app accepts a receipt only if the network shows a transfer of the real token to that person, and it doesn't call the payment made until the amount has been decrypted.
+
+When two people have no route between them, the app suggests which vouch would connect them. It works that out from who vouches for whom, which is already public, and suggests only people you know and the person you're paying.
+
 ## Who you have to trust
 
 | Who | What for |
@@ -81,7 +89,7 @@ Each debt now starts from its own random value minus itself: still zero, but uni
 
 Permission to decrypt is a free signature, saved in your browser until it expires. **Lock** or **Disconnect** on the Wallet page removes it. Nicknames and payment notes also stay in your browser, because a public name would show who knows whom.
 
-A payment link holds your address, the amount, and the name and note you add. An invite link holds your address and name. These details come after the `#`, which browsers don't send to the website, but anyone who gets the link can read them.
+A payment link holds your address, the amount, and the name and note you add. An invite link holds your address and name. When you ask for someone else to be vouched for, the link holds their address, the name you use for them, and your own name. A receipt link holds only a transaction, and shows the amount only to the two people in it. These details come after the `#`, which browsers don't send to the website, but anyone who gets the link can read them.
 
 ## What Vouch can't prevent
 

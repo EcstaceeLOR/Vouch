@@ -52,6 +52,7 @@ export function VouchFor({ link }: { link: Extract<Route, { page: 'vouch' }> }) 
           )}
           {link.to !== me && (
             <>
+              {link.by && <p className="notice">Sent by “{link.by}”, who wants to pay through {name.trim() || 'them'}. Only do it if you know {name.trim() || 'them'} yourself.</p>}
               <label className="field"><span>What you call them <small>Only you see this</small></span><input maxLength={40} autoComplete="off" value={name} onChange={(e) => setName(e.target.value)} /></label>
               <AmountInput label="The most they can owe you" value={text} onChange={setText} />
               {current ? <p className="fine">Your limit for them is {usdc(current)} now. <button type="button" className="link" onClick={() => setText(plain(current))}>Use the same</button></p> : null}

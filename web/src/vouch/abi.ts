@@ -56,5 +56,7 @@ export const cusdcAbi = parseAbi([
   'function confidentialBalanceOf(address account) view returns (bytes32)',
   'function setOperator(address operator, uint48 until)',
   'function isOperator(address holder, address operator) view returns (bool)',
+  'function confidentialTransfer(address to, bytes32 encryptedAmount, bytes proof) returns (bytes32)',
+  'event ConfidentialTransfer(address indexed from, address indexed to, bytes32 indexed amount)',
   'function confidentialTransferAndCall(address to, bytes32 encryptedAmount, bytes proof, bytes data) returns (bytes32)',
 ]);
