@@ -36,6 +36,7 @@ const WALLET: Record<number, string> = {
   4900: 'Your wallet lost its connection to the network. Open your wallet, check that it’s working, and try again.',
   4901: 'Your wallet lost its connection to the network. Open your wallet, check that it’s working, and try again.',
   [-32002]: 'Your wallet already has a request open. Open the wallet to finish it.',
+  [-32003]: 'The network turned this away before it was sent, so nothing changed. Wait a moment and try again.',
   [-32603]: 'Your wallet couldn’t send this. Open your wallet, check that it’s working, and try again.',
 };
 
