@@ -88,7 +88,7 @@ function Unlock({ page }: { page: Route['page'] }) {
       <LockKeyhole aria-hidden="true" />
       <div>
         <strong>Your numbers are locked</strong>
-        <p>Sign once to read them on this device. It’s free and moves no money.</p>
+        <p>Sign once to see what’s owed, set deadlines and settle up on this device. It’s free and moves no money.</p>
         <Problem text={problem} />
       </div>
       <button type="button" className="sky" disabled={busy} onClick={() => run('unlock', unlock)}>{busy ? 'Check your wallet…' : 'Unlock'}</button>

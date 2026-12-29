@@ -19,7 +19,7 @@ export interface Terms {
 
 /** The debtor agrees in advance that the creditor may collect the debt after the date. */
 export function AgreeSheet({ address, name, terms: { debt, day, payBy }, onClose }: { address: Address; name: string; terms: Terms; onClose: () => void }) {
-  const { session, notify, refresh } = useStore();
+  const { session, notify, saved } = useStore();
   const [text, setText] = useState(plain(debt));
   const { step, busy, problem, setProblem, run } = useTask<Stage>();
   useEarlyEncryption(session, text, earlyForRepayments);
@@ -29,19 +29,18 @@ export function AgreeSheet({ address, name, terms: { debt, day, payBy }, onClose
     const units = parseUsdc(text);
     if (!units) return setProblem(BAD_AMOUNT);
     if (units > debt) return setProblem(`You owe ${usdc(debt)}, so enter that or less.`);
-    if (!(await run('encrypting', (on) => agree(session, address, payBy, units, on)))) return;
-    refresh();
+    if (!(await run('encrypting', async (on) => saved(await agree(session, address, payBy, units, on), units)))) return;
     notify(`${name} can collect up to ${usdc(units)} from you after ${nameDay(day)}`);
     onClose();
   };
   return (
-    <Sheet title={`Let ${name} collect it?`} busy={busy} onClose={onClose}>
+    <Sheet title={`Repay ${name} automatically`} busy={busy} onClose={onClose}>
       {step ? <Stages all={['encrypting', 'allowing', 'confirming', 'sending']} now={step} /> : (
         <form className="stack" onSubmit={submit}>
           <AmountInput label={`The most ${name} can collect`} value={text} onChange={setText} focus />
-          <p>{canCollect(day) ? `The date has passed, so ${name} can collect this right away.` : `${name} can collect this from ${opensAt(day)}, when ${nameDay(day)} is over everywhere.`} It comes out of your confidential USDC, and you won’t be asked again.</p>
+          <p>{canCollect(day) ? `The deadline has passed, so ${name} can collect this right away.` : `${name} can collect this from ${opensAt(day)}, when ${nameDay(day)} is over in every time zone.`} It comes out of your confidential USDC, and you won’t be asked again.</p>
           <p>It covers what you owe now, not anything you buy later. You can stop it at any time before they collect.</p>
-          <p className="fine">If you don’t have enough, nothing is taken, but {name} will know. Everyone can see that you agreed to this, but not the amount or the date.</p>
+          <p className="fine">If you don’t have enough, nothing is taken, but {name} will know. Everyone can see that you agreed to this, but not the amount or the deadline.</p>
           <Problem text={problem} />
           <button className="primary block">Agree</button>
         </form>
@@ -54,18 +53,17 @@ export function StopAgreementSheet({ address, name, onClose }: { address: Addres
   const { session, notify, refresh } = useStore();
   const { step, busy, problem, run } = useTask<Stage>();
   const stop = async () => {
-    if (!(await run('confirming', (on) => stopAgreement(session, address, on)))) return;
-    refresh();
+    if (!(await run('confirming', async (on) => { await stopAgreement(session, address, on); await refresh(); }))) return;
     notify(`${name} can no longer collect from you`);
     onClose();
   };
   return (
-    <Sheet title={`Stop ${name} from collecting?`} busy={busy} onClose={onClose}>
+    <Sheet title="Stop automatic repayment?" busy={busy} onClose={onClose}>
       {step ? <Stages all={['confirming', 'sending']} now={step} /> : (
         <div className="stack">
           <p>You’ll still owe the money, and you can settle up yourself. {name} can see that you stopped this, and so can everyone else.</p>
           <Problem text={problem} />
-          <button type="button" className="primary block" onClick={stop}>Stop them collecting</button>
+          <button type="button" className="primary block" onClick={stop}>Stop automatic repayment</button>
         </div>
       )}
     </Sheet>

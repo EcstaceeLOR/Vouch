@@ -229,7 +229,7 @@ export async function recordCash(s: Session, debtor: Address, amount: bigint, on
 }
 
 /** Says which day you'd like to be paid by. Only the two of you can read it. Zero removes the date. */
-export async function setDate(s: Session, debtor: Address, day: number, onStep: (step: Step) => void) {
+export async function setDate(s: Session, debtor: Address, day: number, onStep: (step: Step) => void): Promise<Hex> {
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const { handle, proof } = await earlyForRepayments.take(s, BigInt(day));
@@ -237,6 +237,7 @@ export async function setDate(s: Session, debtor: Address, day: number, onStep: 
     ...repayments, account: s.address, functionName: 'setDate', args: [debtor, handle, proof],
   });
   await submit(s, request as Write, onStep);
+  return handle;
 }
 
 /** Leaves a reminder that shows up in the other person's app. */
@@ -254,7 +255,7 @@ const PERMISSION = 3 * 365 * 86_400;
  * Lets a creditor collect up to `most` after the date they asked for. The token needs to allow it once first, which is
  * one permission for everyone: without an agreement the contract can't use it.
  */
-export async function agree(s: Session, creditor: Address, payBy: Hex, most: bigint, onStep: (step: Step | 'allowing') => void) {
+export async function agree(s: Session, creditor: Address, payBy: Hex, most: bigint, onStep: (step: Step | 'allowing') => void): Promise<Hex> {
   onStep('encrypting');
   await requireFeeMoney(s.address);
   const token = { address: CUSDC, abi: cusdcAbi } as const;
@@ -270,6 +271,7 @@ export async function agree(s: Session, creditor: Address, payBy: Hex, most: big
     ...repayments, account: s.address, functionName: 'agree', args: [creditor, payBy, handle, proof],
   });
   await submit(s, request as Write, onStep);
+  return handle;
 }
 
 /** Ends an agreement at once. */
