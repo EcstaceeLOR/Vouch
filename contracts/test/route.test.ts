@@ -15,6 +15,16 @@ describe('route checks', () => {
     await assert.rejects(t.pay(a, [b, d], 1n), /NotConnected/);
   });
 
+  it('goes against a vouch only once there may be a debt to pay back', async () => {
+    const t = await setup();
+    const [ada, bola] = t.wallets;
+    await t.vouch(ada, bola, usd(50));
+    await assert.rejects(t.pay(ada, [bola], usd(5)), /NotConnected/);
+    await t.pay(bola, [ada], usd(20));
+    assert.equal(await t.decBool(ada, (await t.pay(ada, [bola], usd(5))).payment.ok), true);
+    assert.equal(await t.debt(bola, ada), usd(15));
+  });
+
   it('lists connections once even after many updates', async () => {
     const t = await setup();
     const [a, b] = t.wallets;

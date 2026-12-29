@@ -15,6 +15,7 @@ export const vouchAbi = parseAbi([
   'function historyOf(address person, uint256 start, uint256 end) view returns (uint256[] ids, Entry[] entries)',
   'function vouchedFor(address voucher) view returns (address[])',
   'function vouchedBy(address friend) view returns (address[])',
+  'function mayOwe(address debtor, address creditor) view returns (bool)',
   'function attemptsLeft(address payer) view returns (uint256)',
   'function maxAttempts() view returns (uint32)',
   'event PaymentSent(uint256 indexed id, address indexed payer, address indexed payee, address[] route)',

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findBridges, findRoutes, pickBridges, type Vouch } from './routes.ts';
+import { debtsNeeded, findBridges, findRoutes, pickBridges, type Vouch } from './routes.ts';
 
 const [me, bola, ada, dayo, efe, femi] = ['0x1', '0x2', '0x3', '0x4', '0x5', '0x6'] as const;
 const trust = (voucher: Vouch['voucher'], friend: Vouch['friend']): Vouch => ({ voucher, friend });
@@ -17,6 +17,15 @@ test('prefers hops backed by a vouch over shorter ones that are not', () => {
 
 test('counts a two-way vouch as trusted in both directions', () => {
   assert.equal(findRoutes(me, ada, [trust(me, ada), trust(ada, me)])[0]!.needsDebt, 0);
+});
+
+test('names the debts a route relies on', () => {
+  const vouches = [trust(me, bola), trust(ada, bola), trust(ada, dayo)];
+  const routes = findRoutes(me, dayo, vouches);
+  assert.deepEqual(routes.map((r) => r.people), [[bola, ada, dayo]]);
+  // I vouched for Bola, so Bola has to owe me. Ada vouched for Bola. Ada also vouched for Dayo, so Dayo has to owe Ada.
+  assert.deepEqual(debtsNeeded(me, routes[0]!, vouches), [{ debtor: bola, creditor: me }, { debtor: dayo, creditor: ada }]);
+  assert.equal(routes[0]!.needsDebt, 2);
 });
 
 test('uses at most four hops', () => {
