@@ -26,7 +26,10 @@ export function VouchFor({ link }: { link: Extract<Route, { page: 'vouch' }> }) 
     if (!units) return setProblem('Enter a limit above $0, such as 40 or 40.50.');
     const vouch = async (on: (step: Stage) => void) => {
       await setLimit(session, to, units, on);
-      await refresh(); // Their page would say you aren't connected until this is done.
+      // The server that answers can be a block behind, and their page would then say you aren't connected.
+      for (let i = 0; i < 6 && !(await refresh())?.some((p) => p.address === to && p.youVouch); i++) {
+        await new Promise((r) => setTimeout(r, 700));
+      }
     };
     if (!(await run('encrypting', vouch))) return;
     if (name.trim()) rename(to, name);

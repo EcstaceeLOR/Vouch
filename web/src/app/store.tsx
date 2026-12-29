@@ -47,7 +47,10 @@ function useStoreState(session: Session) {
     setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 7_000);
   }, []);
 
+  const started = useRef(0);
+  const shown = useRef(0);
   const refresh = useCallback(async () => {
+    const turn = ++started.current;
     // Dates pass while nothing else changes, so the screens are redrawn once a minute anyway.
     setMinute(Math.floor(Date.now() / 60_000));
     // One free server does this search, and nothing else on the screen should wait for it or fail with it.
@@ -56,6 +59,9 @@ function useStoreState(session: Session) {
       const [folk, bnb, left, held] = await Promise.all([
         readPeople(me), publicClient.getBalance({ address: me }), readAttempts(me), readBalance(me), update(),
       ]);
+      // A slow refresh can finish after a newer one, and must not put old numbers back on the screen.
+      if (turn < shown.current) return folk;
+      shown.current = turn;
       // Most refreshes find nothing new, and keeping the old list then avoids redrawing every screen.
       setPeople((old) => (JSON.stringify(old) === JSON.stringify(folk) ? old : folk));
       setFees(bnb);
