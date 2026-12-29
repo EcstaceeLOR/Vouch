@@ -69,6 +69,15 @@ In an early version, every new debt started from the same encrypted zero. The fi
 
 Each debt now starts from its own random value minus itself: still zero, but unique. A test sends a payment along the longest route and checks that all eight debts are distinct and that each of the five people can read only their own.
 
+## Two gaps our own review found
+
+Anyone can vouch for anyone. An earlier version of the contract let a payment go in either direction along a vouch, so a stranger could vouch for you, uninvited, and then use you in a route. They could never move money or read an amount, but a payment of zero still answered yes or no. That caused two problems:
+
+- **A veto could be noticed.** If Bola owed Ada money when Ada cut the limit, the stranger's payment of zero through Bola to Ada changed from accepted to declined.
+- **An agreement could be cancelled.** Two payments of zero between a debtor and a creditor looked like an old debt being paid and a new one starting, so the debtor had to agree to automatic repayment again.
+
+A route now needs each person to have vouched for the one before, or to have paid them earlier and so possibly owe them. A payment of zero is always accepted, so it never answers a question. Tests cover both.
+
 ## Paying now instead of later
 
 Someone can also pay straight from their balance. This is an ordinary transfer of confidential USDC and doesn't go through Vouch's contracts. The payer and the payee can read the amount. Everyone can see the two addresses and the time, and that it wasn't a payment on credit.
@@ -95,7 +104,7 @@ A payment link holds your address, the amount, and the name and note you add. An
 
 - **Someone not repaying.** The contract records debts, but nothing is collected unless the debtor agreed to it in advance. They can still stop it, or move their money away first.
 - **People working together against you.** If you vouch for Chidi, Chidi can spend that credit with a partner and never repay. You can lose up to the limit you set, never more.
-- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list, and that person can then add declined payments or empty settlements to your history. They can also send you reminders, but the app only shows those from people you owe. You can hide them in the app. The app also follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
+- **Uninvited vouches.** Anyone can vouch for any address. That can't create a debt for you, but it can clutter your list, and that person can then add empty settlements to your history. They can't use you in a payment. They can also send you reminders, but the app only shows those from people you owe. You can hide them in the app. The app also follows only the first 40 connections in each direction, so a determined attacker could hide some routes.
 
 ## Check it yourself
 

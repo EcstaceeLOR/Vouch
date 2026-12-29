@@ -58,6 +58,9 @@ contract Vouch is ZamaBscConfig {
     mapping(address voucher => mapping(address friend => euint64)) private _limit;
     mapping(address debtor => mapping(address creditor => euint64)) private _owes;
     mapping(address voucher => mapping(address friend => bool)) public hasVouched;
+    /// @notice Whether a payment ever passed from `debtor` to `creditor`, accepted or not, so that there may be a debt
+    ///         to pay back. Routes are public, so this says nothing new.
+    mapping(address debtor => mapping(address creditor => bool)) public mayOwe;
     mapping(address voucher => address[]) private _vouchedFor;
     mapping(address friend => address[]) private _vouchedBy;
     mapping(address payer => Window) private _attempts;
@@ -123,6 +126,7 @@ contract Vouch is ZamaBscConfig {
         _countAttempt();
 
         euint64 amount = FHE.fromExternal(encryptedAmount, proof);
+        ebool nothing = FHE.eq(amount, 0);
         ebool ok = FHE.le(amount, MAX_AMOUNT);
 
         address from = msg.sender;
@@ -134,12 +138,16 @@ contract Vouch is ZamaBscConfig {
             ok = FHE.and(ok, FHE.le(needed, room));
             from = to;
         }
+        // Someone who owes more than their limit has no room even for zero. Always accepting zero keeps a free payment
+        // from revealing that, because it would mean that their limit was cut.
+        ok = FHE.or(ok, nothing);
 
         euint64 moved = FHE.select(ok, amount, FHE.asEuint64(0));
 
         from = msg.sender;
         for (uint256 i = 0; i < route.length; i++) {
             _addDebt(from, route[i], moved);
+            mayOwe[from][route[i]] = true;
             from = route[i];
         }
 
@@ -308,6 +316,9 @@ contract Vouch is ZamaBscConfig {
 
     /// @dev Nobody may appear twice. A repeated hop would be checked against the same room twice
     ///      and could push a debt past its limit.
+    ///
+    ///      Each person has to have vouched for the one before, or may owe them. Anyone can vouch for anyone, so without
+    ///      this a stranger could vouch for you and then use you in a route, to ask about limits that aren't theirs.
     function _checkRoute(address[] calldata route) private view {
         uint256 n = route.length;
         if (n == 0 || n > MAX_HOPS) revert InvalidRoute();
@@ -318,7 +329,7 @@ contract Vouch is ZamaBscConfig {
             for (uint256 j = 0; j < i; j++) {
                 if (route[j] == to) revert InvalidRoute();
             }
-            _requireConnected(from, to);
+            if (!hasVouched[to][from] && !mayOwe[to][from]) revert NotConnected(from, to);
             from = to;
         }
     }

@@ -60,6 +60,32 @@ describe('who can see what', () => {
     assert.deepEqual(a.logs.map((l) => l.topics[0]), b.logs.map((l) => l.topics[0]));
   });
 
+  it('keeps strangers from asking about limits between other people', async () => {
+    const t = await setup();
+    const [ada, bola, stranger] = t.wallets;
+    await t.vouch(ada, bola, usd(50));
+    await t.pay(bola, [ada], usd(20));
+    await t.vouch(stranger, bola, usd(50)); // anyone can vouch for anyone
+    await assert.rejects(t.pay(stranger, [bola, ada], 0n), /NotConnected/);
+    await assert.rejects(t.pay(stranger, [bola], 0n), /NotConnected/);
+  });
+
+  it('answers a payment of nothing the same way before and after a veto', async () => {
+    const t = await setup();
+    const [ada, bola, chidi] = t.wallets;
+    await t.vouch(ada, bola, usd(50));
+    await t.vouch(bola, chidi, usd(5));
+    await t.pay(bola, [ada], usd(20));
+    const nothing = async () => {
+      const { payment } = await t.pay(chidi, [bola, ada], 0n);
+      return [await t.decBool(chidi, payment.ok), await t.dec(chidi, payment.amount)];
+    };
+    assert.deepEqual(await nothing(), [true, 0n]);
+    await t.vouch(ada, bola, 0n);
+    assert.deepEqual(await nothing(), [true, 0n]);
+    assert.equal(await t.debt(bola, ada), usd(20));
+  });
+
   it('limits how often a payer can probe hidden limits', async () => {
     const t = await setup(2);
     const [ada, bola] = t.wallets;

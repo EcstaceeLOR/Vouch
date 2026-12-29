@@ -216,3 +216,12 @@ test('an agreement is for one person only', async () => {
   assert.equal(await s.dec(maryam, most, r.address), usd(50));
   await assert.rejects(s.dec(kenny, most, r.address));
 });
+
+test('a stranger cannot cancel an agreement between two other people', async () => {
+  await bag(PAST);
+  await s.vouch(outsider, buyer, usd(1)); // anyone can vouch for anyone
+  await s.vouch(outsider, maryam, usd(1));
+  await assert.rejects(s.pay(outsider, [buyer, maryam], 0n), /NotConnected/);
+  await assert.rejects(s.pay(outsider, [maryam, buyer], 0n), /NotConnected/);
+  assert.equal((await agreementOf(buyer, maryam)).active, true);
+});

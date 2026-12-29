@@ -15,6 +15,14 @@ export interface Route {
   needsDebt: number;
 }
 
+/** The debts a route relies on, for hops where the next person never vouched for the one before. */
+export function debtsNeeded(from: Address, { people }: Route, vouches: Vouch[]): { debtor: Address; creditor: Address }[] {
+  const trusted = new Set(vouches.map((v) => `${v.voucher} ${v.friend}`));
+  return people
+    .map((person, i) => ({ debtor: person, creditor: people[i - 1] ?? from }))
+    .filter(({ debtor, creditor }) => !trusted.has(`${debtor} ${creditor}`));
+}
+
 /** One vouch that doesn't exist yet and would connect two people. */
 export interface Bridge {
   voucher: Address;

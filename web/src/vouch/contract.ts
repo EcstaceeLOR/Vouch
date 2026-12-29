@@ -6,7 +6,7 @@ import { networkTrouble, retry } from '../zama/retry.ts';
 import { cusdcAbi, repaymentsAbi, usdcAbi, vouchAbi } from './abi.ts';
 import type { Agreement, Ask } from './asks.ts';
 import type { Entry } from './history.ts';
-import { findBridges, findRoutes, type Bridge, type Route, type Vouch } from './routes.ts';
+import { debtsNeeded, findBridges, findRoutes, type Bridge, type Route, type Vouch } from './routes.ts';
 import { directPayments, isPerson, type TransferLog } from './transfers.ts';
 
 const contract = { address: VOUCH, abi: vouchAbi } as const;
@@ -126,7 +126,16 @@ export async function readRoutes(from: Address, to: Address): Promise<{ routes: 
     return lists.flat();
   };
   await ask(await ask([from, to]));
-  const routes = findRoutes(from, to, vouches);
+  // Nobody can owe someone they never paid, so the contract refuses those routes. Asking first keeps them off the screen.
+  const mayOwe = new Map<string, Promise<boolean>>();
+  const possible = ({ debtor, creditor }: { debtor: Address; creditor: Address }) => {
+    const key = `${debtor} ${creditor}`;
+    if (!mayOwe.has(key)) mayOwe.set(key, publicClient.readContract({ ...contract, functionName: 'mayOwe', args: [debtor, creditor] }));
+    return mayOwe.get(key)!;
+  };
+  const all = findRoutes(from, to, vouches);
+  const works = await Promise.all(all.map(async (r) => (await Promise.all(debtsNeeded(from, r, vouches).map(possible))).every(Boolean)));
+  const routes = all.filter((_, i) => works[i]);
   return { routes, bridges: routes.length ? [] : findBridges(from, to, vouches) };
 }
 
