@@ -63,6 +63,13 @@ export const isLate = (day: number, now = today()) => day < now;
 /** “due January 10”, or “overdue since January 10”. */
 export const describeDue = (day: number, now = today()) => `${isLate(day, now) ? 'overdue since' : 'due'} ${nameDay(day, now)}`;
 
+/** The message someone can send to a person who owes them. After the deadline it says that it has passed. */
+export function reminderFor(owed: string, day: number | null, name = '', now = today()): string {
+  const late = day !== null && isLate(day, now);
+  const by = day === null || late ? '' : day === now ? ' by the end of today' : ` by ${nameDay(day, now)}`;
+  return `Hi${name && ` ${name}`}, you owe me ${owed} on Vouch${late ? `, and it was due ${nameDay(day, now)}` : ''}. Could you pay me back${by}? You can settle up here:`;
+}
+
 /** When a day has ended everywhere on Earth, in Unix seconds. The contract waits until then before anything is collected. */
 export const dayIsOver = (day: number) => (day + 1) * 86_400 + 43_200;
 export const canCollect = (day: number, now = Date.now() / 1000) => now >= dayIsOver(day);
