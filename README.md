@@ -109,8 +109,8 @@ The fee doesn't reveal the result either. On the same route, [a declined payment
 
 - **Paying moves no money.** The Pay screen says who you'll owe and how much before you confirm. You settle up later.
 - **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
-- **Dates and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. They see both when they open Vouch. The date is encrypted for the two of you.
-- **Repayment agreed in advance.** Someone who owes you can agree that you may collect the debt once the date has passed, like a direct debit. You press Collect, and it comes out of their confidential USDC. It never takes more than they agreed to or more than they owe, and they can stop it before then.
+- **Deadlines and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. Both are on the home page, next to what each person owes. The deadline is encrypted for the two of you.
+- **Automatic repayment.** Someone who owes you can agree in advance that you may collect the debt once the deadline has passed, like a direct debit. You press Collect, and it comes out of their confidential USDC. It never takes more than they agreed to or more than they owe, and they can stop it before then.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
 - **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
 - **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.

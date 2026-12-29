@@ -12,7 +12,7 @@ import { useStore } from './store.tsx';
 
 export function WalletPage({ wallet }: { wallet: Wallet }) {
   const { me, balance, fees, access, lock, unlock } = useStore();
-  const { busy, problem, run } = useTask();
+  const { step, busy, problem, run } = useTask();
   const [adding, setAdding] = useState(false);
   const leave = async () => {
     await run('leave', wallet.disconnect);
@@ -49,8 +49,11 @@ export function WalletPage({ wallet }: { wallet: Wallet }) {
           <button type="button" disabled={busy || access === 'checking'} onClick={() => run('lock', access === 'open' ? lock : unlock)}>{access === 'open' ? 'Lock' : 'Unlock'}</button>
         </div>
         <div className="setting">
-          <div><strong>{wallet.walletName ?? 'Wallet'}</strong><p>Names and notes you saved stay on this device.</p></div>
-          <button type="button" disabled={busy} onClick={leave}>Disconnect</button>
+          <div><strong>{wallet.walletName ?? 'Wallet'}</strong><p>If you choose another account in your wallet, connect it here too. Names and notes stay on this device.</p></div>
+          <div className="inline">
+            <button type="button" disabled={busy} onClick={() => run('switch', wallet.switchAccount)}>{step === 'switch' ? 'Check your wallet…' : 'Use another account'}</button>
+            <button type="button" disabled={busy} onClick={leave}>Disconnect</button>
+          </div>
         </div>
       </section>
       <p className="fine links">

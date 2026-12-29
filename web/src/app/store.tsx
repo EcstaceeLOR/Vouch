@@ -57,8 +57,10 @@ function useStoreState(session: Session) {
       setAttempts((old) => (old?.left === left.left ? old : left));
       setBalance(held);
       setOffline(false);
+      return folk;
     } catch {
       setOffline(true);
+      return null;
     }
   }, [me, update]);
 
@@ -88,6 +90,16 @@ function useStoreState(session: Session) {
     setValues({});
     setAccess('locked');
   }, [me]);
+
+  /** Shows what someone just saved right away. They chose the number, so there's no need to wait for it to be decrypted. */
+  const saved = useCallback(async (handle: Hex, value: bigint) => {
+    setValues((old) => ({ ...old, [handle]: value }));
+    // The server that answers can be a block behind the one that took the transaction.
+    for (let i = 0; i < 6; i++) {
+      if (JSON.stringify(await refresh())?.includes(handle)) return;
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  }, [refresh]);
 
   const pending = useRef(new Set<Hex>());
   useEffect(() => {
@@ -203,7 +215,7 @@ function useStoreState(session: Session) {
     theyAsked, youAsked, theyAgreed, youAgreed,
     session, me, people, mine, fees, attempts, offline, access, readProblem, toasts,
     hasOlder, loadOlder, balance: amount(balance), amount, answer,
-    refresh, unlock, lock, notify, names, nameOf, rename,
+    refresh, saved, unlock, lock, notify, names, nameOf, rename,
     noteOf: (id: number): string | undefined => notes[`${VOUCH}:${id}`],
     saveNote: (id: number, text: string) => saveNote(`${VOUCH}:${id}`, text),
     /** Someone hidden comes back by themselves once there's money between you or you vouch for them. */
