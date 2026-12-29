@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { usdc } from '../format.ts';
 import { shareable } from '../router.ts';
 import { CopyButton, Problem, Sheet, Stages, useTask, type Stage } from '../ui/kit.tsx';
-import { fromField, nameDay, today, toField, waitToRemind } from '../vouch/asks.ts';
+import { fromField, isLate, nameDay, reminderFor, today, toField, waitToRemind } from '../vouch/asks.ts';
 import { remind, setDate, type Person } from '../vouch/contract.ts';
 import { earlyForRepayments } from '../zama/client.ts';
 import { useStore } from './store.tsx';
@@ -66,8 +66,7 @@ export function RemindSheet({ person, name, named, owed, day, onClose }: {
   const { session, notify, refresh } = useStore();
   const { step, busy, problem, run } = useTask<Stage>();
   const wait = waitToRemind(person.youAsked.remindedAt);
-  const by = day === null ? '' : ` by ${nameDay(day)}`;
-  const message = `Hi${named ? ` ${name}` : ''}, you owe me ${usdc(owed)} on Vouch. Could you pay me back${by}? You can settle up here:`;
+  const message = reminderFor(usdc(owed), day, named ? name : '');
   const url = shareable({ page: 'person', address: session.address });
 
   const send = async () => {
@@ -80,7 +79,7 @@ export function RemindSheet({ person, name, named, owed, day, onClose }: {
     <Sheet title={`Remind ${name}`} busy={busy} onClose={onClose}>
       {step ? <Stages all={['confirming', 'sending']} now={step} /> : (
         <div className="stack">
-          <p>The next time they open Vouch, they’ll see that you’d like to be paid {usdc(owed)}{by}.</p>
+          <p>The next time they open Vouch, they’ll see {day !== null && isLate(day) ? `that ${usdc(owed)} was due ${nameDay(day)}` : `that you’d like to be paid ${usdc(owed)}${day === null ? '' : ` by ${nameDay(day)}`}`}.</p>
           <Problem text={problem} />
           {wait > 0 ? <p className="notice">You already reminded them in the last day. You can send another in {wait > 5_400 ? `${Math.round(wait / 3_600)} hours` : 'about an hour'}.</p>
             : <button type="button" className="primary block" onClick={send}>Send reminder</button>}

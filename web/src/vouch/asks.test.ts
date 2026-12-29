@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Address, Hex } from 'viem';
-import { canCollect, clearedSince, dayIsOver, describeDue, fromField, happened, nameDay, today, toField, waitToRemind } from './asks.ts';
+import { canCollect, clearedSince, dayIsOver, describeDue, fromField, happened, nameDay, reminderFor, today, toField, waitToRemind } from './asks.ts';
 import type { Entry } from './history.ts';
 
 const [buyer, maryam, kenny] = ['0xb1', '0xb2', '0xb3'] as [Address, Address, Address];
@@ -38,6 +38,14 @@ test('says when a debt is due', () => {
   assert.equal(nameDay(fromField('2027-12-10')!, now), 'December 10, 2027');
   assert.equal(happened(new Date(2026, 11, 28, 9).getTime() / 1000, now), 'today');
   assert.equal(happened(new Date(2026, 11, 20, 9).getTime() / 1000, now), 'on December 20');
+});
+
+test('a reminder doesn’t ask to be paid by a day that has passed', () => {
+  const now = fromField('2026-12-28')!;
+  assert.equal(reminderFor('$30.00', now + 3, 'Maryam', now), 'Hi Maryam, you owe me $30.00 on Vouch. Could you pay me back by December 31? You can settle up here:');
+  assert.equal(reminderFor('$30.00', now, '', now), 'Hi, you owe me $30.00 on Vouch. Could you pay me back by the end of today? You can settle up here:');
+  assert.equal(reminderFor('$30.00', now - 2, 'Maryam', now), 'Hi Maryam, you owe me $30.00 on Vouch, and it was due December 26. Could you pay me back? You can settle up here:');
+  assert.equal(reminderFor('$30.00', null, 'Maryam', now), 'Hi Maryam, you owe me $30.00 on Vouch. Could you pay me back? You can settle up here:');
 });
 
 test('the same person can be reminded again after a day', () => {

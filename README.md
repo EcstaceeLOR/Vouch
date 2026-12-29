@@ -101,6 +101,8 @@ These transactions were sent through the web app on December 28, 2026. Look for 
 
 The purchase in the demo video is real too: [Kenny vouches for Maryam](https://testnet.bscscan.com/tx/0xf7d4fe60c2e48c8f2ce8f1384c4f6aea3e8611b59278c768a17eeaa366955e30), [Maryam vouches for the buyer](https://testnet.bscscan.com/tx/0x35955bbc49da36fdc69d65493b296c148b6f872b7730dc84969f8397fdd0cad2), [the buyer pays Kenny $50](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33), and Kenny later [collects it](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) from Maryam, who had [agreed](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09).
 
+So is a [payment straight from a balance](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb): no vouch, no debt, and still no amount to see.
+
 ### Cost of a payment
 
 Zama limits how much encrypted computing one transaction can do, measured in HCU. Four hops is the longest route Vouch allows, and it uses about a quarter of the limit.
@@ -118,7 +120,7 @@ The fee doesn't reveal the result either. On the same route, [a declined payment
 
 ## The app
 
-![The app's home screen: what you're owed, what you owe, your people with how much of each limit is used, and recent payments](docs/images/home.png)
+![The app's home screen: what you're owed, what you owe, what's due and to whom, your people with how much of each limit is used, and recent payments](docs/images/home.png)
 
 - **Pay later, or pay now.** Paying later moves no money: the Pay screen says who you'll owe and how much before you confirm. Paying now sends confidential USDC from your balance.
 - **It shows who can connect you.** When there's no route to a seller, you see which vouch would open one, with a code to ask for it.
