@@ -19,7 +19,7 @@
 
 A smart contract checks every limit, but it never sees a number. The limits, debts and amounts stay encrypted the whole time, using Zama's fully homomorphic encryption (FHE).
 
-![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.png)
+![Vouch's home page: four overlapping circles show a payment passing from you, through friends, to a seller](docs/images/landing.webp)
 
 | At a glance | |
 | --- | --- |
@@ -122,7 +122,7 @@ One of these transactions cut someone off. The other trusted them again.
 
 | | Transaction A | Transaction B |
 | --- | --- | --- |
-| Link | [`0x049f7cca…77b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) | [`0x611cc70e…1a8e2e52`](https://testnet.bscscan.com/tx/0x611cc70ed823eebecaa6158a07b80700590026c33c0c07428f1e91281a8e2e52) |
+| Link | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) | [`0x611cc70e…1a8e2e52`](https://testnet.bscscan.com/tx/0x611cc70ed823eebecaa6158a07b80700590026c33c0c07428f1e91281a8e2e52) |
 | Function | `vouch` | `vouch` |
 | Event | `Vouched` | `Vouched` |
 | Gas used | 325,031 | 325,031 |
@@ -154,7 +154,7 @@ euint64 moved = FHE.select(ok, amount, FHE.asEuint64(0));
 These rules are enforced onchain, not only in the app.
 
 - **All or nothing.** Every hop is checked before any debt changes, so a payment can't stop halfway.
-- **Nobody can run up more than your limit.** That's the most you can lose, even if other people work together against you.
+- **Nobody can owe you more than the limit you gave them.** That's the most you can lose on each person, even if several work together against you.
 - **Settling can't be faked.** A debt falls only by what the token really moved, and anything extra goes straight back.
 - **Nothing is collected without consent.** Collecting needs an agreement from the debtor, waits until the deadline has passed in every time zone, and never takes more than they agreed to or owe. They can stop it at any time before then.
 - **Nobody is in charge.** The contracts have no owner, no pause switch and no upgrades, so nobody can change the rules or give themselves access, including us.
@@ -167,7 +167,7 @@ These rules are enforced onchain, not only in the app.
 | **Repayments**: deadlines, reminders and automatic repayment | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [Verified, exact match](https://repo.sourcify.dev/97/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) |
 | **cUSDC**: Zama's confidential test USDC | [`0xbD875FBC6048461f703691793049Da082CeF9e78`](https://testnet.bscscan.com/address/0xbD875FBC6048461f703691793049Da082CeF9e78) | Made by Zama |
 
-**The $50 bag, from start to finish.** This is the purchase in the demo video. Open any of these and look for the amount: it isn't there.
+**The $50 bag, from start to finish.** This is the purchase in the demo video. Open any of these and look for the amount: it isn't there. For the video, the deadline was set in the past, so that the money could be collected the same day.
 
 | Step | What happened | Transaction |
 | ---: | --- | --- |
@@ -176,15 +176,15 @@ These rules are enforced onchain, not only in the app.
 | 3 | You pay Kenny $50 through Maryam | [`0x4b40061f…9f08fa33`](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33) |
 | 4 | Kenny sets Maryam a deadline | [`0xe69c5143…9e4c21a1`](https://testnet.bscscan.com/tx/0xe69c5143563a6dd6f518235aa7f82aa03f851ebd8a3ae9a41887f27a9e4c21a1) |
 | 5 | Maryam agrees to repay automatically | [`0xa02aea82…d4b8bf09`](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09) |
-| 6 | Kenny collects the $50 | [`0x9e6b2dac…0746ab846`](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) |
+| 6 | Kenny collects the $50 | [`0x9e6b2dac…746ab846`](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) |
 
 **Everything else the app can do,** sent through the live site:
 
 | What happened | Transaction |
 | --- | --- |
-| Paid $20 straight from a balance, with no vouch and no debt | [`0xe9f5d6a8…4fb4bfaeb`](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb) |
+| Paid $20 straight from a balance, with no vouch and no debt | [`0xe9f5d6a8…fb4bfaeb`](https://testnet.bscscan.com/tx/0xe9f5d6a80b383f5721fb784405e7aded482400deaee4468a868134e4fb4bfaeb) |
 | Tried to pay $150 with a $100 limit: declined, nothing moved | [`0xc7a11e20…cc01656c`](https://testnet.bscscan.com/tx/0xc7a11e20dcb0b95763336bce03787d7911611740090b71d76a3a40dfcc01656c) |
-| Settled an $80 debt in confidential USDC | [`0x9fdca458…a1345522c`](https://testnet.bscscan.com/tx/0x9fdca4584edb5c7c57b40b91315d3cfb0fdf39b43e53922cd82a55fa1345522c) |
+| Settled an $80 debt in confidential USDC | [`0x9fdca458…1345522c`](https://testnet.bscscan.com/tx/0x9fdca4584edb5c7c57b40b91315d3cfb0fdf39b43e53922cd82a55fa1345522c) |
 | Recorded $5 paid back in cash | [`0xf68d0248…8b34d8dd`](https://testnet.bscscan.com/tx/0xf68d02485bc4dd3f62134e6f15f78c5e8aab8e4a51c941c4bef775a18b34d8dd) |
 | Sent a reminder | [`0xb3d23f8a…007573f2`](https://testnet.bscscan.com/tx/0xb3d23f8a8f11b69763ccd4311922a964ee24868bb165e52e0c9863b4007573f2) |
 | Stopped vouching for someone | [`0x049f7cca…477b97af`](https://testnet.bscscan.com/tx/0x049f7ccaabc34a760c1773c983c7e829d14a414da88cc4ac38b7483e477b97af) |
@@ -241,6 +241,8 @@ Open [vouch-credit.netlify.app](https://vouch-credit.netlify.app). Call the acco
 6. **As Maryam,** press **Settle up**. The app gives you free test USDC if you need it.
 7. **As anyone,** open **Activity** and press **Public view** to see what the rest of the world sees.
 
+To try automatic repayment, set the deadline to today in step 5, and agree to it as Maryam instead of settling. Kenny can collect once the day has ended everywhere, at 12:00 UTC the next day. Maryam needs enough test USDC by then.
+
 ### Run the website on your computer
 
 You need [Node.js 24](https://nodejs.org) or later. The website uses the live contracts, so there is nothing else to set up.
@@ -252,7 +254,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173 and follow the same steps as above.
+Open http://localhost:5173 and follow the same steps as above. The first start can take a minute while it prepares its files.
 
 ### Run the tests
 
@@ -297,7 +299,7 @@ Then copy `web/.env.example` to `web/.env`, fill in the two addresses it prints,
 
 ## Ready for mainnet?
 
-| | |
+| Area | Where it stands |
 | --- | --- |
 | ✅ **Fits Zama's limits** | The longest route, four hops, uses 4,986,032 of the 20,000,000 units of encrypted computing allowed per transaction. [A test](contracts/test/cost.test.ts) checks this on every push. |
 | ✅ **Small fees** | A payment through one friend uses about 1.4 million gas, which cost 0.00014 test BNB. |
@@ -305,7 +307,7 @@ Then copy `web/.env.example` to `web/.env`, fill in the two addresses it prints,
 | ✅ **Copes with network trouble** | The app tries again by itself, has a second server to fall back on, and starts encrypting before you press Pay. |
 | ⬜ **Audit** | The contracts haven't been audited yet. |
 | ⬜ **A real stablecoin** | Settling uses Zama's test cUSDC. Any ERC-7984 token can be set when deploying. |
-| ⬜ **Stronger limits on guessing** | See below. |
+| ⬜ **Guessing a limit** | Repeated payments can narrow down a hidden limit. A cap of 20 attempts a day slows this but doesn't stop it. |
 
 **What comes next:** an audit, a daily cap that each person sets for the people they vouch for, a way to refuse vouches you didn't ask for, and hiding internet addresses with a mixnet such as Nym.
 
