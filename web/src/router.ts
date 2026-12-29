@@ -1,4 +1,4 @@
-import { getAddress, isAddress, type Address } from 'viem';
+import { getAddress, isAddress, type Address, type Hex } from 'viem';
 import { parseUsdc, plain } from './format.ts';
 
 /** `about` is the public home page. `home` is the first screen of the app. */
@@ -6,7 +6,10 @@ export type Route =
   | { page: 'home' | 'people' | 'activity' | 'wallet' | 'request' | 'about' }
   | { page: 'person'; address: Address }
   | { page: 'pay'; to?: Address; amount?: bigint; note?: string; name?: string }
-  | { page: 'vouch'; to?: Address; name?: string };
+  /** `by` is the name of whoever sent the link, when it asks for someone else to be vouched for. */
+  | { page: 'vouch'; to?: Address; name?: string; by?: string }
+  /** Proof of one payment made from a balance, by its transaction. */
+  | { page: 'receipt'; hash: Hex };
 
 const SIMPLE = ['home', 'people', 'activity', 'wallet', 'request'] as const;
 const short = (text: string | null, max: number) => text?.trim().slice(0, max) || undefined;
@@ -21,7 +24,8 @@ export function parseRoute(hash: string): Route {
   if (page === 'pay') {
     return { page, to, amount: parseUsdc(q.get('amount') ?? '') || undefined, note: short(q.get('for'), 80), name };
   }
-  if (page === 'vouch') return { page, to, name };
+  if (page === 'vouch') return { page, to, name, by: short(q.get('by'), 40) };
+  if (page === 'receipt' && /^0x[0-9a-f]{64}$/i.test(who)) return { page, hash: who as Hex };
   if (page === 'people' && to) return { page: 'person', address: to };
   return { page: SIMPLE.find((p) => p === page) ?? 'about' };
 }
@@ -30,11 +34,13 @@ export function parseRoute(hash: string): Route {
 export function linkTo(route: Route): string {
   if (route.page === 'about') return '#/';
   if (route.page === 'person') return `#/people/${route.address}`;
+  if (route.page === 'receipt') return `#/receipt/${route.hash}`;
   if (route.page !== 'pay' && route.page !== 'vouch') return `#/${route.page}`;
   const q = new URLSearchParams();
   if (route.page === 'pay' && route.amount) q.set('amount', plain(route.amount));
   if (route.page === 'pay' && route.note) q.set('for', route.note);
   if (route.name) q.set('name', route.name);
+  if (route.page === 'vouch' && route.by) q.set('by', route.by);
   return `#/${route.page}${route.to ? `/${route.to}` : ''}${q.size ? `?${q}` : ''}`;
 }
 

@@ -258,6 +258,13 @@ a.row:hover .row-main strong { text-decoration: underline; text-underline-offset
 @keyframes land { from { scale: 0.5; opacity: 0; } }
 .route { display: grid; justify-items: center; gap: 0.75rem; padding: 1rem; border-radius: 16px; background: var(--soft); }
 .meaning { text-align: center; font-size: 0.9375rem; }
+.switch.wide button { flex: 1; }
+/* The vouches that would connect two people, each with a button to ask for it. */
+.bridges { display: grid; gap: 0.75rem; }
+.bridges h2 { font-size: 1.125rem; }
+.bridges > p { color: var(--muted); font-size: 0.9375rem; }
+.bridges .row { gap: 0.75rem; }
+.bridges .row-main * { white-space: normal; }
 .route fieldset { justify-self: stretch; display: grid; gap: 0.25rem; }
 .route legend { padding: 0 0 0.25rem; font-weight: 600; font-size: 0.9375rem; }
 .route fieldset label { display: flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; }

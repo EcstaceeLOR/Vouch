@@ -8,7 +8,9 @@ test('payment and invite links survive a round trip', () => {
   const routes: Route[] = [
     { page: 'pay', to, amount: 40_500_000n, note: 'Lunch & a coffee #2', name: 'Zoë' },
     { page: 'pay', to, amount: undefined, note: undefined, name: undefined },
-    { page: 'vouch', to, name: 'A/B?c=d' },
+    { page: 'vouch', to, name: 'A/B?c=d', by: undefined },
+    { page: 'vouch', to, name: 'Maryam', by: 'Zoë & co' },
+    { page: 'receipt', hash: `0x${'ab'.repeat(32)}` },
     { page: 'person', address: to },
     { page: 'home' },
     { page: 'about' },
@@ -21,6 +23,7 @@ test('ignores anything in a link that is not valid', () => {
   assert.deepEqual(parseRoute('#/pay/0x123?amount=-5'), { page: 'pay', to: undefined, amount: undefined, note: undefined, name: undefined });
   assert.deepEqual(parseRoute('#/people/javascript:alert(1)'), { page: 'people' });
   assert.deepEqual(parseRoute('#/nowhere'), { page: 'about' });
+  assert.deepEqual(parseRoute('#/receipt/0x12'), { page: 'about' });
   assert.deepEqual(parseRoute(''), { page: 'about' });
 });
 

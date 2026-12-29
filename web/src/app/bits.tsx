@@ -50,7 +50,7 @@ export function EntryRow({ entry: e }: { entry: Entry }) {
   const { me, nameOf, names, amount, answer, noteOf } = useStore();
   const units = amount(e.amount);
   const ok = answer(e.ok);
-  const worked = e.collected ? (units === undefined ? undefined : units > 0n) : ok;
+  const worked = e.collected || e.kind === 'direct' ? (units === undefined ? undefined : units > 0n) : ok;
   const { title, detail } = describe(e, me, nameOf, worked);
   const passed = isBetween(e, me);
   const other = e.people[0] === me ? e.people.at(-1)! : e.people[0]!;

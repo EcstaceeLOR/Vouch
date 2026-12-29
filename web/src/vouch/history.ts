@@ -4,11 +4,14 @@ import { usdc } from '../format.ts';
 /** One line of history. Everyone in `people` can read its two encrypted values, and nobody else can. */
 export interface Entry {
   id: number;
-  /** `cash` means the creditor took something off a debt, for example after being paid in cash. */
-  kind: 'payment' | 'settlement' | 'cash';
+  /**
+   * `cash` means the creditor took something off a debt, for example after being paid in cash. `direct` is a payment from
+   * one balance to another, which Vouch's contract has no part in.
+   */
+  kind: 'payment' | 'settlement' | 'cash' | 'direct';
   /** Unix time in seconds. */
   at: number;
-  /** A payment: the payer, everyone in between, the payee. Otherwise: the debtor, the creditor. */
+  /** A payment: the payer, everyone in between, the payee. Otherwise: the debtor and the creditor, or the two sides of a direct payment. */
   people: Address[];
   /** What moved: zero if it was declined. */
   amount: Hex;
@@ -16,6 +19,8 @@ export interface Entry {
   ok: Hex;
   /** Set on a settlement that the creditor collected, because the debtor had agreed to it. */
   collected?: boolean;
+  /** The transaction of a direct payment. */
+  hash?: Hex;
 }
 
 type NameOf = (a: Address) => string;
@@ -31,7 +36,7 @@ export function concerns(e: Entry, me: Address, other: Address): boolean {
   return Math.abs(i - j) === 1 || Math.abs(i - j) === e.people.length - 1;
 }
 
-/** `ok` says whether a payment went through, or whether a creditor collected anything. It is undefined until it has been decrypted. Nothing says “paid” before that, so an attempt never looks like a payment. */
+/** `ok` says whether a payment went through, or whether a creditor collected or was sent anything. It is undefined until it has been decrypted. Nothing says “paid” before that, so an attempt never looks like a payment. */
 export function describe(e: Entry, me: Address, nameOf: NameOf, ok?: boolean): { title: string; detail: string } {
   const [from, to] = [e.people[0]!, e.people.at(-1)!];
   if (e.collected) {
@@ -47,7 +52,7 @@ export function describe(e: Entry, me: Address, nameOf: NameOf, ok?: boolean): {
       : { title: `${nameOf(from)} paid you another way`, detail: 'Recorded by you' };
   }
   const middle = e.people.slice(1, -1);
-  const detail = middle.length ? `Through ${list(middle.map(nameOf))}` : 'Directly';
+  const detail = e.kind === 'direct' ? (from === me ? 'From your balance' : 'Into your balance') : middle.length ? `Through ${list(middle.map(nameOf))}` : 'Directly';
   if (isBetween(e, me)) {
     const at = e.people.indexOf(me);
     const title = `${nameOf(from)} ${ok ? 'paid' : ok === false ? 'tried to pay' : 'to'} ${nameOf(to)}`;
@@ -64,6 +69,7 @@ export function describePublic(e: Entry, nameOf: NameOf): { title: string; detai
   if (e.collected) return { title: `Collection by ${to} from ${inside(e.people[0]!)}`, detail: 'By agreement' };
   if (e.kind === 'settlement') return { title: `${from} settled with ${to}`, detail: 'In confidential USDC' };
   if (e.kind === 'cash') return { title: `${from} paid ${to} another way`, detail: `Recorded by ${to}` };
+  if (e.kind === 'direct') return { title: `${from} to ${to}`, detail: 'In confidential USDC' };
   const middle = e.people.slice(1, -1);
   return { title: `${from} to ${to}`, detail: middle.length ? `Through ${list(middle.map(inside))}` : 'Directly' };
 }
@@ -79,7 +85,7 @@ export function news(e: Entry, me: Address, nameOf: NameOf, locked: boolean, amo
   if (locked) {
     if (e.collected) return `${nameOf(to)} tried to collect from you. Unlock your numbers to see how much.`;
     if (isBetween(e, me)) return null;
-    if (e.kind === 'payment') return `${nameOf(from)} sent you a payment. Unlock your numbers to see if it was accepted.`;
+    if (e.kind === 'payment' || e.kind === 'direct') return `${nameOf(from)} sent you a payment. Unlock your numbers to see if it was accepted.`;
     return e.kind === 'cash' ? `${nameOf(to)} lowered what you owe them` : `${nameOf(from)} settled with you. Unlock your numbers to see how much.`;
   }
   if (amount === undefined || (e.kind === 'payment' && ok === undefined)) return undefined;

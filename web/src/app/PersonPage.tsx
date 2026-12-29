@@ -36,13 +36,13 @@ export function PersonPage({ address }: { address: Address }) {
 }
 
 function Known({ person, name }: { person: Person; name: string }) {
-  const { session, mine, amount, names, access, isHidden, hide } = useStore();
+  const { session, timeline, amount, names, access, isHidden, hide } = useStore();
   const [open, setOpen] = useState<'limit' | 'stop' | 'name' | null>(null);
   const [repay, setRepay] = useState<Repay>(null);
   const { address } = person;
   const debt = useDebt(person);
   const { s } = debt;
-  const between = mine?.filter((e) => concerns(e, session.address, address)) ?? [];
+  const between = timeline?.filter((e) => concerns(e, session.address, address)) ?? [];
   const vouching = person.youVouch && s.limit !== 0n;
   const close = () => setOpen(null);
 

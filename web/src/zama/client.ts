@@ -13,6 +13,9 @@ export const publicClient = createPublicClient({
   pollingInterval: 1_000,
 });
 
+/** The main server refuses to search for events, so only the backup is asked. */
+export const eventClient = createPublicClient({ chain: bscTestnet, transport: http(BACKUP_RPC_URL) });
+
 let current: { provider: EIP1193Provider; address: Address; sdk: Promise<ZamaSDK> } | null = null;
 
 /** The encryption library is large, so it is only downloaded the first time it is needed. */
