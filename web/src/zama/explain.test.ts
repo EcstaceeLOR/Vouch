@@ -41,6 +41,14 @@ test('says the fee money ran out, even when the wallet only reports a failure', 
   assert.match(explain(new Error('The total cost of executing this transaction exceeds the balance of the account.')), /enough test BNB/);
 });
 
+test('says that nothing was sent when the network turns a transaction away', (t) => {
+  t.mock.method(console, 'error', () => {});
+  const refused = (message: string) => explain(new Error('outer', { cause: { code: -32003, name: 'TransactionRejectedRpcError', message } }));
+  assert.match(refused('Transaction creation failed.'), /nothing changed.*try again/);
+  assert.equal(detailsOf(refused('Transaction creation failed.')), 'Error outer < TransactionRejectedRpcError -32003 Transaction creation failed.');
+  assert.match(refused('insufficient funds for gas * price + value'), /enough test BNB/);
+});
+
 test('never shows raw technical errors', (t) => {
   t.mock.method(console, 'error', () => {});
   assert.equal(explain(new Error('0xdeadbeef reverted')).includes('0x'), false);
