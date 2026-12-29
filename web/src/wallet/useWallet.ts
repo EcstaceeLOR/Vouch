@@ -88,6 +88,13 @@ export function useWallet() {
     forget();
   }, [active, address, forget]);
 
+  /** A wallet doesn't tell a site about an account until that account is connected to it, so this asks which one to use. */
+  const switchAccount = useCallback(async () => {
+    if (!active) return;
+    await active.provider.request({ method: 'wallet_requestPermissions', params: [{ eth_accounts: {} }] });
+    await attach(active, false);
+  }, [active, attach]);
+
   useEffect(() => {
     if (!active) return;
     const { provider } = active;
@@ -131,6 +138,7 @@ export function useWallet() {
     onRightNetwork: chainId === bscTestnet.id,
     connect: (o: WalletOption) => attach(o, true),
     disconnect,
+    switchAccount,
     switchNetwork,
   };
 }

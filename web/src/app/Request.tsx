@@ -1,8 +1,8 @@
 import { Check } from 'lucide-react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { parseUsdc, usdc } from '../format.ts';
-import { linkTo } from '../router.ts';
 import { AmountInput, Problem, Spinner } from '../ui/kit.tsx';
+import { RepaySheets } from './Repay.tsx';
 import { ShareLink, YourName } from './share.tsx';
 import { useStore } from './store.tsx';
 
@@ -20,6 +20,7 @@ export function Request() {
   const [note, setNote] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [asked, setAsked] = useState<Asked | null>(null);
+  const [dating, setDating] = useState(false);
 
   const since = asked ? (mine ?? []).filter((e) => e.kind === 'payment' && e.people.at(-1) === me && e.id > asked.after) : [];
   const paid = since.find((p) => answer(p.ok) && amount(p.amount) === asked?.amount);
@@ -41,9 +42,10 @@ export function Request() {
         {next && <p>{nameOf(next.address)} owes you this now, and will settle up with you.</p>}
         <div className="stack tight">
           <a className="button primary block" href="#/home">Done</a>
-          {next && <a className="button block" href={linkTo({ page: 'person', address: next.address })}>Choose when {nameOf(next.address)} pays you</a>}
+          {next && <button type="button" className="block" onClick={() => setDating(true)}>Set a deadline for {nameOf(next.address)}</button>}
           <button type="button" className="block" onClick={() => { setAsked(null); setText(''); setNote(''); }}>New request</button>
         </div>
+        {next && <RepaySheets person={next} open={dating ? 'date' : null} onClose={() => setDating(false)} />}
       </section>
     );
   }
