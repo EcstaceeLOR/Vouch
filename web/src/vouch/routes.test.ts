@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { findRoutes, type Vouch } from './routes.ts';
+import { findBridges, findRoutes, pickBridges, type Vouch } from './routes.ts';
 
 const [me, bola, ada, dayo, efe, femi] = ['0x1', '0x2', '0x3', '0x4', '0x5', '0x6'] as const;
 const trust = (voucher: Vouch['voucher'], friend: Vouch['friend']): Vouch => ({ voucher, friend });
@@ -37,4 +37,42 @@ test('never repeats a person or passes back through the payer', () => {
 test('finds nothing for strangers or for yourself', () => {
   assert.deepEqual(findRoutes(me, ada, [trust(bola, me)]), []);
   assert.deepEqual(findRoutes(me, me, [trust(bola, me)]), []);
+});
+
+test('a bridge is one missing vouch, and it opens the route it promises', () => {
+  // Bola vouches for me, and Ada vouches for Dayo. Nothing joins the two sides.
+  const vouches = [trust(bola, me), trust(ada, dayo)];
+  assert.deepEqual(findRoutes(me, ada, vouches), []);
+  const bridges = findBridges(me, ada, vouches);
+  assert.deepEqual(bridges.map((b) => [b.voucher, b.friend]), [[ada, me], [dayo, me], [ada, bola], [dayo, bola]]);
+  for (const b of bridges) {
+    const [route] = findRoutes(me, ada, [...vouches, trust(b.voucher, b.friend)]);
+    assert.deepEqual(route, { people: b.people, needsDebt: 0 });
+  }
+});
+
+test('bridges keep to four hops', () => {
+  const chain = [trust(bola, me), trust(dayo, bola), trust(ada, efe), trust(efe, femi)];
+  const bridges = findBridges(me, ada, chain);
+  assert.ok(bridges.length > 0 && bridges.every((b) => b.people.length <= 4));
+  assert.ok(!bridges.some((b) => b.voucher === femi && b.friend === dayo));
+});
+
+test('a bridge never passes back through the payer or repeats anyone', () => {
+  const people = [me, bola, dayo, efe, femi];
+  const everyone = people.flatMap((a) => people.filter((b) => b !== a).map((b) => trust(a, b)));
+  for (const { people: r } of findBridges(me, ada, everyone)) assert.ok(new Set(r).size === r.length && !r.includes(me) && r.at(-1) === ada);
+  assert.deepEqual(findBridges(me, me, everyone), []);
+});
+
+test('two people with no vouches at all still have one bridge: the payee vouching for the payer', () => {
+  assert.deepEqual(findBridges(me, ada, []), [{ voucher: ada, friend: me, people: [ada] }]);
+});
+
+test('suggests only people the payer knows, friends first and the payee vouching for them last', () => {
+  const bridges = findBridges(me, ada, [trust(bola, me), trust(ada, dayo), trust(ada, efe)]);
+  const picked = (...known: string[]) => pickBridges(bridges, me, ada, (a) => known.includes(a)).map((b) => [b.voucher, b.friend]);
+  assert.deepEqual(picked(), [[ada, me]]);
+  assert.deepEqual(picked(bola), [[ada, bola], [ada, me]]);
+  assert.deepEqual(picked(bola, dayo), [[dayo, me], [dayo, bola], [ada, me]]);
 });

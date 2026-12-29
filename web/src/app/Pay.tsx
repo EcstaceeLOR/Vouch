@@ -1,16 +1,19 @@
-import { Check, X } from 'lucide-react';
+import { Check, ReceiptText, X } from 'lucide-react';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { getAddress, isAddress, type Address } from 'viem';
 import { parseUsdc, plain, shortAddress, usdc } from '../format.ts';
 import { linkTo, type Route as Page } from '../router.ts';
-import { AmountInput, Avatar, Problem, Spinner, Stages, useTask, type Stage } from '../ui/kit.tsx';
-import { pay, readRoutes, type SentPayment } from '../vouch/contract.ts';
-import type { Route } from '../vouch/routes.ts';
-import { reveal } from '../zama/client.ts';
-import { EXPLORER, VOUCH } from '../zama/config.ts';
+import { AmountInput, Avatar, Problem, Sheet, Spinner, Stages, useTask, type Stage } from '../ui/kit.tsx';
+import { pay, payNow, readRoutes, type SentPayment } from '../vouch/contract.ts';
+import type { Entry } from '../vouch/history.ts';
+import { pickBridges, type Bridge, type Route } from '../vouch/routes.ts';
+import { early, earlyForToken, reveal } from '../zama/client.ts';
+import { CUSDC, EXPLORER, VOUCH } from '../zama/config.ts';
 import { explain } from '../zama/explain.ts';
-import { ShareSheet } from './share.tsx';
-import { standing, useStore } from './store.tsx';
+import { AddMoney } from './AddMoney.tsx';
+import { Bridges } from './Bridges.tsx';
+import { ShareLink } from './share.tsx';
+import { REFRESH_EVERY, standing, useStore } from './store.tsx';
 import { useEarlyEncryption } from './useEarlyEncryption.ts';
 
 const MAX_SHOWN = 5;
@@ -23,21 +26,34 @@ interface Sent extends SentPayment {
   accepted?: boolean;
 }
 
+/** A payment made from this wallet's balance. */
+interface PaidNow {
+  entry: Entry;
+  /** What arrived. Undefined until the payer decrypts it. */
+  arrived?: bigint;
+}
+
 export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
-  const { session, me, people, amount, names, nameOf, rename, attempts, saveNote, refresh, unlock } = useStore();
+  const { session, me, people, amount, balance, names, nameOf, rename, attempts, saveNote, refresh, unlock, notify, keep, isHidden } = useStore();
   const [to, setTo] = useState<Address | null>(link.to ?? null);
   const [text, setText] = useState(link.amount ? plain(link.amount) : '');
   const [note, setNote] = useState(link.note ?? '');
   const [routes, setRoutes] = useState<Route[] | null>(null);
+  const [bridges, setBridges] = useState<Bridge[]>([]);
+  /** Paying straight from the balance rather than on friends' trust. Only the user changes this, so a button never changes its meaning under a finger. */
+  const [now, setNow] = useState(false);
   const [routeProblem, setRouteProblem] = useState<string | null>(null);
   const [look, setLook] = useState(0);
   const [picked, setPicked] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
   const [declined, setDeclined] = useState<string[]>([]);
   const [sent, setSent] = useState<Sent | null>(null);
-  const [sharing, setSharing] = useState(false);
+  const [paid, setPaid] = useState<PaidNow | null>(null);
+  const [sheet, setSheet] = useState<'money' | 'receipt' | null>(null);
   const { step, problem, setProblem, run } = useTask<Stage>();
-  useEarlyEncryption(session, sent ? '' : text);
+  const units = parseUsdc(text);
+  const short = now && units !== null && balance !== undefined && balance < units;
+  useEarlyEncryption(session, sent || paid || short ? '' : text, now ? earlyForToken : early);
 
   useEffect(() => {
     if (!to || to === me) return;
@@ -47,16 +63,33 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
     setPicked(null);
     setDeclined([]);
     readRoutes(me, to).then(
-      (found) => { if (current) setRoutes(found.slice(0, MAX_SHOWN)); },
+      (found) => { if (!current) return; setRoutes(found.routes.slice(0, MAX_SHOWN)); setBridges(found.bridges); },
       (e) => { if (current) setRouteProblem(explain(e)); },
     );
     // Someone may pick another person before the answer arrives.
     return () => { current = false; };
   }, [to, me, look]);
 
+  // Someone may be vouching right now, at the same counter, so this keeps looking.
+  const stuck = routes?.length === 0;
+  useEffect(() => {
+    if (!stuck || !to) return;
+    let current = true;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      readRoutes(me, to).then((found) => {
+        if (!current) return;
+        setBridges(found.bridges);
+        if (!found.routes.length) return;
+        setRoutes(found.routes.slice(0, MAX_SHOWN));
+        notify('You’re connected now, so you can pay later');
+      }, () => {});
+    }, REFRESH_EVERY);
+    return () => { current = false; clearInterval(timer); };
+  }, [stuck, to, me, notify]);
+
   const open = routes?.filter((r) => !declined.includes(key(r))) ?? [];
   const route = open.find((r) => key(r) === picked) ?? open[0];
-  const units = parseUsdc(text);
   const label = (a: Address) => (names[a] || a === me ? nameOf(a) : a === link.to && link.name ? link.name : shortAddress(a));
 
   // What paying means: no money moves, only what this person and the next one owe each other.
@@ -78,9 +111,26 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
     if (accepted) saveNote(s.id, note);
     else setDeclined((all) => [...all, key(s.route)]);
   };
+  const readNow = async (entry: Entry, onStep: (x: Stage) => void) => {
+    onStep('reading');
+    await unlock();
+    const arrived = (await reveal(session, [{ handle: entry.amount, contract: CUSDC }], 10))[entry.amount] as bigint;
+    setPaid({ entry, arrived });
+    if (arrived) saveNote(entry.id, note);
+  };
+  const submitNow = async () => {
+    await run('checking', async (onStep) => {
+      const entry = await payNow(session, to!, units!, onStep);
+      setPaid({ entry });
+      keep([entry]);
+      await readNow(entry, onStep);
+    });
+    refresh();
+  };
   const submit = async (e?: FormEvent) => {
     e?.preventDefault();
     if (!units) return setProblem('Enter an amount above $0, such as 40 or 40.50.');
+    if (now) return submitNow();
     if (!route) return;
     setSent(null);
     await run('encrypting', async (onStep) => {
@@ -96,8 +146,49 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
     return (
       <section className="flow">
         <h1>Paying {label(to!)} {units ? usdc(units) : ''}</h1>
-        {using && <Way route={using} label={label} moving />}
-        <Stages all={['encrypting', 'confirming', 'sending', 'reading']} now={step} />
+        {now ? <p className="lead">Straight from your balance</p> : using && <Way route={using} label={label} moving />}
+        <Stages all={[...(now ? ['checking' as const] : []), 'encrypting', 'confirming', 'sending', 'reading']} now={step} />
+      </section>
+    );
+  }
+  if (paid) {
+    const { entry, arrived } = paid;
+    const payee = label(to!);
+    return (
+      <section className="flow result" aria-live="polite">
+        {arrived === undefined ? (
+          <>
+            <h1>Sent, but not read yet</h1>
+            <p>The payment reached the network, but we couldn’t read how much arrived. Don’t send it again until you know.</p>
+            <Problem text={problem} />
+            <button type="button" className="primary block" onClick={() => run('reading', (on) => readNow(entry, on))}>Read the result</button>
+          </>
+        ) : arrived > 0n ? (
+          <>
+            <span className="seal yes"><Check aria-hidden="true" /></span>
+            <h1>You paid {payee}</h1>
+            <p className="figure">{usdc(arrived)}</p>
+            <p>It went straight from your balance, so you don’t owe anyone. Only you and {payee} can see how much.</p>
+            <div className="stack tight">
+              <a className="button primary block" href="#/home">Done</a>
+              <button type="button" className="block" onClick={() => setSheet('receipt')}><ReceiptText aria-hidden="true" /> Show a receipt</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="seal no"><X aria-hidden="true" /></span>
+            <h1>That didn’t go through</h1>
+            <p>Your balance was too low when it arrived, so nothing moved.</p>
+            <button type="button" className="primary block" onClick={() => setPaid(null)}>Try again</button>
+          </>
+        )}
+        <a className="fine" href={`${EXPLORER}/tx/${entry.hash}`} target="_blank" rel="noreferrer">What the public sees</a>
+        {sheet === 'receipt' && (
+          <Sheet title={`A receipt for ${payee}`} onClose={() => setSheet(null)}>
+            <p>{payee} sees this payment by itself while Vouch is open. If it was closed, let them scan or open this.</p>
+            <ShareLink route={{ page: 'receipt', hash: entry.hash! }} message="I paid you on Vouch. Here’s the receipt." label={`Code for a receipt that only you and ${payee} can read`} />
+          </Sheet>
+        )}
       </section>
     );
   }
@@ -136,6 +227,7 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
               {route ? <button type="button" className="primary block" onClick={() => submit()}>Try {wayName(route, label)}</button>
                 : <button type="button" className="primary block" onClick={() => { setDeclined([]); again(); setText(''); }}>Try a smaller amount</button>}
               {route && <button type="button" className="block" onClick={() => { setDeclined([]); again(); setText(''); }}>Change the amount</button>}
+              <button type="button" className="block" onClick={() => { setDeclined([]); again(); setNow(true); }}>Pay now from your balance</button>
             </div>
           </>
         )}
@@ -149,13 +241,13 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
       <section className="flow">
         <div className="stack tight">
           <h1>Who are you paying?</h1>
-          <p>You pay with your friends’ trust, not with money in your wallet. You’ll owe the friend who vouches for you, and settle up with them later.</p>
+          <p>Pay later on your friends’ trust, or pay now from your balance. Either way, only the people involved can see how much.</p>
         </div>
         <Picker onPick={setTo} />
       </section>
     );
   }
-  const known = people?.some((p) => p.address === to);
+  const knows = (a: Address) => Boolean(names[a]) || (people ?? []).some((p) => p.address === a && !isHidden(p));
   return (
     <section className="flow">
       <form className="stack" onSubmit={submit}>
@@ -171,15 +263,19 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
           <>
             <AmountInput label="Amount" value={text} onChange={setText} focus={!link.amount} />
             <label className="field"><span>What it’s for <small>Only you see this</small></span><input maxLength={80} autoComplete="off" value={note} onChange={(e) => setNote(e.target.value)} /></label>
-            {routeProblem ? <><Problem text={routeProblem} /><button type="button" className="block" onClick={() => setLook((n) => n + 1)}>Look again</button></>
+            <div className="switch wide" role="group" aria-label="When to pay">
+              <button type="button" aria-pressed={!now} onClick={() => setNow(false)}>Pay later</button>
+              <button type="button" aria-pressed={now} onClick={() => setNow(true)}>Pay now</button>
+            </div>
+            {now ? (
+              <div className="route">
+                <p className="meaning"><strong>{units ? usdc(units) : 'The money'} leaves your balance now.</strong> It goes straight to {label(to)}, so you won’t owe anyone. Only the two of you can see how much.</p>
+                {balance !== undefined && <p className="fine">You have {usdc(balance)}{short ? ', which isn’t enough' : ''}.</p>}
+              </div>
+            ) : routeProblem ? <><Problem text={routeProblem} /><button type="button" className="block" onClick={() => setLook((n) => n + 1)}>Look again</button></>
               : !routes ? <p className="finding" role="status"><Spinner /> Finding a way to {label(to)}…</p>
-              : !route ? (
-                <div className="notice">
-                  <strong>No way to reach {label(to)} yet</strong>
-                  <p>{known ? 'Nobody between you has vouched yet.' : 'Nobody you know is connected to them, up to four people away.'} Ask them, or a friend you share, to vouch for you.</p>
-                  <button type="button" className="block" onClick={() => setSharing(true)}>Ask for a vouch</button>
-                </div>
-              ) : (
+              : stuck ? <Bridges bridges={pickBridges(bridges, me, to, knows)} to={to} label={label} onPayNow={() => setNow(true)} />
+              : route && (
                 <div className="route">
                   <Way route={route} label={label} />
                   <p className="meaning"><strong>No money leaves your wallet now.</strong> {meaning()}</p>
@@ -195,13 +291,17 @@ export function Pay({ link }: { link: Extract<Page, { page: 'pay' }> }) {
                 </div>
               )}
             <Problem text={problem} />
-            {attempts?.left === 0 ? <p className="problem">You’ve used all {attempts.max} payment attempts for now. You get more within a day.</p>
-              : attempts && attempts.left <= 5 ? <p className="fine">{attempts.left} of {attempts.max} payment attempts left today.</p> : null}
-            {routes?.length !== 0 && <button className="primary block" disabled={!route || attempts?.left === 0}>Pay {units ? usdc(units) : ''}</button>}
+            {now ? (short ? <button type="button" className="primary block" onClick={() => setSheet('money')}>Add test USDC</button> : <button className="primary block">Pay {units ? usdc(units) : ''} now</button>) : (
+              <>
+                {attempts?.left === 0 ? <p className="problem">You’ve used all {attempts.max} payment attempts for now. You get more within a day.</p>
+                  : attempts && attempts.left <= 5 ? <p className="fine">{attempts.left} of {attempts.max} payment attempts left today.</p> : null}
+                {!stuck && <button className="primary block" disabled={!route || attempts?.left === 0}>Pay {units ? usdc(units) : ''}</button>}
+              </>
+            )}
           </>
         )}
       </form>
-      {sharing && <ShareSheet onClose={() => setSharing(false)} />}
+      {sheet === 'money' && short && <AddMoney missing={units - balance} onClose={() => setSheet(null)} />}
     </section>
   );
 }

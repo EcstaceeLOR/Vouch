@@ -40,6 +40,16 @@ test('tells both sides who settled', () => {
   assert.equal(title(entry('cash', ada, me)), 'Ada paid you another way');
 });
 
+test('a payment from a balance says whose, and never says paid until it is certain', () => {
+  assert.deepEqual(describe(entry('direct', me, ada), me, nameOf, true), { title: 'You paid Ada', detail: 'From your balance' });
+  assert.deepEqual(describe(entry('direct', ada, me), me, nameOf, true), { title: 'Ada paid you', detail: 'Into your balance' });
+  for (const e of [entry('direct', me, ada), entry('direct', ada, me)]) assert.doesNotMatch(title(e), /paid/);
+  assert.equal(news(entry('direct', ada, me), me, nameOf, false, 50_000_000n), 'Ada paid you $50.00');
+  assert.equal(news(entry('direct', ada, me), me, nameOf, false, 0n), null);
+  assert.equal(news(entry('direct', me, ada), me, nameOf, false, 50_000_000n), null);
+  assert.equal(concerns(entry('direct', ada, me), me, ada), true);
+});
+
 test('a page about one person shows what changed between you, and payments to each other', () => {
   const route = entry('payment', me, bola, dayo, ada);
   assert.deepEqual([bola, dayo, ada].map((p) => concerns(route, me, p)), [true, false, true]);

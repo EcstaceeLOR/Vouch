@@ -13,7 +13,9 @@ Vouch turns everyday trust into spending power. You vouch for people you know, u
 
 Built for the Zama track of the [BNB Privacy Hackathon](https://www.hackquest.io/hackathons/BNB-Privacy-Hackathon).
 
-> **Status: in development.** The contract is live on BSC testnet. The web app covers the whole flow: vouch, pay, request a payment, settle up and stop vouching. Progress is tracked in the [backlog](https://github.com/EcstaceeLOR/Vouch/issues).
+> **Status: live on BSC testnet.** The web app covers the whole flow: vouch, pay later or now, request a payment, set deadlines, settle up, collect and stop vouching.
+>
+> MetaMask may warn about the site. It does this for many addresses on free hosting such as `netlify.app`, before looking at the page. You can also [run it locally](#run-it-locally).
 
 ## The problem
 
@@ -31,6 +33,14 @@ Networks that pass credit along chains of trust already exist, but on a public b
 
 A veto is just a new limit of zero. Onchain it looks the same as raising the limit, so nobody watching can tell that you cut someone off.
 
+### What if nobody you know knows the seller?
+
+Vouch looks up to four people deep, so most of the time you don't need to know who connects you. If nobody does, there are three ways forward:
+
+- **See who could connect you.** The app names the exact vouch that would open a route, such as "Kenny vouches for Maryam", and gives you a code to ask for it on the spot. When it happens, your payment screen updates by itself.
+- **Use someone everybody knows.** Markets have union leaders, cooperatives and big shops. If the sellers vouch for the cooperative and it vouches for its members, any member can buy from any of those sellers, within the limits. This needs no special account. The cooperative takes the risk: if a member doesn't pay, it still owes the seller.
+- **Pay now.** Send confidential USDC straight from your balance. Nobody has to vouch, nobody owes anything, and the amount is still hidden from everyone else.
+
 ## Who can see what
 
 | Information | Who can see it |
@@ -39,8 +49,9 @@ A veto is just a new limit of zero. Onchain it looks the same as raising the lim
 | A debt | Only the debtor and the creditor |
 | A payment's amount and result | The payer, the payee and the people it passed through |
 | How much was settled | The debtor and the creditor |
+| How much someone paid from their balance | The payer and the payee |
 | The date a debt should be paid by, and the most a creditor may collect | The debtor and the creditor |
-| Addresses, who vouched for whom, routes, who settled with, reminded, agreed with or collected from whom, and timing | Everyone |
+| Addresses, who vouched for whom, routes, who paid, settled with, reminded, agreed with or collected from whom, and timing | Everyone |
 
 ### Known limits
 
@@ -88,6 +99,8 @@ These transactions were sent through the web app on December 28, 2026. Look for 
 | 10 | Chidi agrees that Bola can collect it | [`0xad6a2d73`](https://testnet.bscscan.com/tx/0xad6a2d739ae05b9dbf2a3d69573183677b25e5324a0e57f149a1fe1b5fbf5b00) |
 | 11 | The date has passed, so Bola collects the debt | [`0xdca253e8`](https://testnet.bscscan.com/tx/0xdca253e88597f19069c9f0a3dc907a5f17ae5013d8d7b029a395b34fbeaf168c) |
 
+The purchase in the demo video is real too: [Kenny vouches for Maryam](https://testnet.bscscan.com/tx/0xf7d4fe60c2e48c8f2ce8f1384c4f6aea3e8611b59278c768a17eeaa366955e30), [Maryam vouches for the buyer](https://testnet.bscscan.com/tx/0x35955bbc49da36fdc69d65493b296c148b6f872b7730dc84969f8397fdd0cad2), [the buyer pays Kenny $50](https://testnet.bscscan.com/tx/0x4b40061f29aed3ad46a8fd24bc2647849f35ef24f1494e714188aecf9f08fa33), and Kenny later [collects it](https://testnet.bscscan.com/tx/0x9e6b2dac0991a7ea858df679a69ddbc47b9d0ab5f44f1b50d802f520746ab846) from Maryam, who had [agreed](https://testnet.bscscan.com/tx/0xa02aea82ccfbba3b8c179ec790dfd89c3a74edd5dc54df216e19c009d4b8bf09).
+
 ### Cost of a payment
 
 Zama limits how much encrypted computing one transaction can do, measured in HCU. Four hops is the longest route Vouch allows, and it uses about a quarter of the limit.
@@ -107,14 +120,17 @@ The fee doesn't reveal the result either. On the same route, [a declined payment
 
 ![The app's home screen: what you're owed, what you owe, your people with how much of each limit is used, and recent payments](docs/images/home.png)
 
-- **Paying moves no money.** The Pay screen says who you'll owe and how much before you confirm. You settle up later.
+- **Pay later, or pay now.** Paying later moves no money: the Pay screen says who you'll owe and how much before you confirm. Paying now sends confidential USDC from your balance.
+- **It shows who can connect you.** When there's no route to a seller, you see which vouch would open one, with a code to ask for it.
 - **You can stop vouching at any time.** What someone already owes you stays, and nobody else can tell that you stopped.
 - **Deadlines and reminders.** Choose the day you'd like to be paid by, and remind someone once a day. Both are on the home page, next to what each person owes. The deadline is encrypted for the two of you.
 - **Automatic repayment.** Someone who owes you can agree in advance that you may collect the debt once the deadline has passed, like a direct debit. You press Collect, and it comes out of their confidential USDC. It never takes more than they agreed to or more than they owe, and they can stop it before then.
 - **One signature shows all your numbers.** They stay covered until you unlock them, and update by themselves.
-- **Payment links and codes.** A seller makes a request and the page changes to "paid" once the payment is accepted.
+- **Payment links, codes and receipts.** A seller makes a request and the page changes to "paid" once the money or the promise has arrived. A receipt for a payment from a balance is checked on the network, so it can't be faked.
 - **A history that explains every debt.** If a payment passes through you, you can see who paid whom, how much, and what that means for you. Settling up is recorded too.
 - **Automatic routes.** Vouch finds who a payment can go through, and offers another way if it's declined.
+
+  <img src="docs/images/connect.png" width="320" alt="The Pay screen when nobody connects the buyer to the seller: it lists the vouches that would, each with an Ask button">
 - **Invite links** let a friend vouch for you in two steps.
 
 ## Run it locally

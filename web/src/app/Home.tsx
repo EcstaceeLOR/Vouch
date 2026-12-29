@@ -14,7 +14,7 @@ const FAUCETS = [
 ] as const;
 
 export function Home() {
-  const { people, mine, amount, fees, isHidden } = useStore();
+  const { people, timeline, amount, fees, isHidden } = useStore();
   const all = people?.map((p) => standing(p, amount)) ?? null;
   const known = all?.every((s) => s.known) ?? false;
   const owed = known ? all!.reduce((sum, s) => sum + s.owesYou!, 0n) : undefined;
@@ -49,8 +49,8 @@ export function Home() {
             : <p className="empty">People you vouch for, and people who vouch for you, show up here.</p>}
         </section>
         <section>
-          <header className="head"><h2>Activity</h2>{mine && mine.length > 0 && <a href={linkTo({ page: 'activity' })}>See all</a>}</header>
-          {mine === null ? <RowsLoading /> : mine.length ? byDay(mine.slice(0, 5)).map(([day, list]) => (
+          <header className="head"><h2>Activity</h2>{timeline && timeline.length > 0 && <a href={linkTo({ page: 'activity' })}>See all</a>}</header>
+          {timeline === null ? <RowsLoading /> : timeline.length ? byDay(timeline.slice(0, 5)).map(([day, list]) => (
             <div key={day}><h3 className="day">{day}</h3><ul className="rows">{list.map((e) => <EntryRow key={e.id} entry={e} />)}</ul></div>
           )) : <p className="empty">Payments and settling up show here.</p>}
         </section>
