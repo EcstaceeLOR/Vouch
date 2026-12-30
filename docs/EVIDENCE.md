@@ -54,7 +54,7 @@ What to compare:
 
 ## The demo video
 
-The demo video shows the app on the live contracts. These are the transactions you see in it.
+[The demo video](https://youtu.be/CptSn3XVn-E) shows the app on the live contracts. These are the transactions you see in it.
 
 | Time (UTC) | What happened | Gas | Transaction |
 | --- | --- | ---: | --- |
@@ -77,7 +77,7 @@ We filmed Maryam's vouch twice, and the video uses the second one. The clock of 
 
 ## Earlier contracts
 
-The pitch video was filmed on an earlier version. We replaced it after [our own review found two privacy gaps](PRIVACY.md#two-gaps-our-own-review-found). The app works the same way, and these transactions are still there to check.
+[The pitch video](https://youtu.be/88uaY-HktWw) was filmed on an earlier version. We replaced it after [our own review found two privacy gaps](PRIVACY.md#two-gaps-our-own-review-found). The app works the same way, and these transactions are still there to check.
 
 | Contract | Address | Deployed in |
 | --- | --- | --- |

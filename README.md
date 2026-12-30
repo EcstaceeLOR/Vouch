@@ -4,6 +4,7 @@
 
 <p align="center">
   <a href="https://vouch-credit.netlify.app"><strong>Open the live app</strong></a> ·
+  <a href="https://youtu.be/CptSn3XVn-E"><strong>Watch the demo (2 min 5 s)</strong></a> ·
   <a href="https://youtu.be/88uaY-HktWw"><strong>Watch the pitch (2 min 19 s)</strong></a> ·
   <a href="https://x.com/dems_thepenlord/status/2138001949073305994">Read the X thread</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
