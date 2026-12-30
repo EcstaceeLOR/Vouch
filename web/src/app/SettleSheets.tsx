@@ -23,8 +23,7 @@ export function SettleSheet({ address, name, debt, onClose }: { address: Address
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (!units) return setProblem(BAD_AMOUNT);
-    if (!(await run('checking', (on) => settle(session, address, units, on)))) return;
-    refresh();
+    if (!(await run('checking', async (on) => { await settle(session, address, units, on); await refresh(); }))) return;
     notify(`You settled ${usdc(units < debt ? units : debt)} with ${name}`);
     onClose();
   };
@@ -55,8 +54,7 @@ export function CashSheet({ address, name, debt, onClose }: { address: Address; 
     e.preventDefault();
     const units = parseUsdc(text);
     if (!units) return setProblem(BAD_AMOUNT);
-    if (!(await run('encrypting', (on) => recordCash(session, address, units, on)))) return;
-    refresh();
+    if (!(await run('encrypting', async (on) => { await recordCash(session, address, units, on); await refresh(); }))) return;
     notify(`${usdc(units < debt ? units : debt)} taken off what ${name} owes you`);
     onClose();
   };

@@ -84,8 +84,7 @@ export function CollectSheet({ address, name, agreement, onClose }: { address: A
     if (!units) return setProblem(BAD_AMOUNT);
     if (units > most) return setProblem(`You can collect up to ${usdc(most)}.`);
     let got: bigint | undefined;
-    if (!(await run('encrypting', async (on) => { got = await collect(session, address, units, on); }))) return;
-    refresh();
+    if (!(await run('encrypting', async (on) => { got = await collect(session, address, units, on); await refresh(); }))) return;
     if (got === 0n) return setProblem(`Nothing was collected, because ${name} doesn’t have ${usdc(units)} in confidential USDC. Try a smaller amount, or ask them to add money.`);
     notify(got === undefined ? `Collected from ${name}. The amount will show here in a moment.` : `You collected ${usdc(got)} from ${name}`);
     onClose();
