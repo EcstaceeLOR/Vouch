@@ -148,8 +148,7 @@ function LimitSheet({ person, name, limit, onClose }: { person: Person; name: st
   useEarlyEncryption(session, text);
 
   const save = async (units: bigint) => {
-    if (!(await run('encrypting', (on) => setLimit(session, person.address, units, on)))) return;
-    refresh();
+    if (!(await run('encrypting', async (on) => { await setLimit(session, person.address, units, on); await refresh(); }))) return;
     notify(`Your limit for ${name} is now ${usdc(units)}`);
     onClose();
   };
@@ -176,8 +175,7 @@ function StopSheet({ address, name, debt, onClose }: { address: Address; name: s
   const { session, notify, refresh } = useStore();
   const { step, busy, problem, run } = useTask<Stage>();
   const stop = async () => {
-    if (!(await run('encrypting', (on) => setLimit(session, address, 0n, on)))) return;
-    refresh();
+    if (!(await run('encrypting', async (on) => { await setLimit(session, address, 0n, on); await refresh(); }))) return;
     notify(`You stopped vouching for ${name}`);
     onClose();
   };

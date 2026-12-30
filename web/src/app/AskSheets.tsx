@@ -70,8 +70,7 @@ export function RemindSheet({ person, name, named, owed, day, onClose }: {
   const url = shareable({ page: 'person', address: session.address });
 
   const send = async () => {
-    if (!(await run('confirming', (on) => remind(session, person.address, on)))) return;
-    refresh();
+    if (!(await run('confirming', async (on) => { await remind(session, person.address, on); await refresh(); }))) return;
     notify(`You reminded ${name}`);
     onClose();
   };
