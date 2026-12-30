@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://vouch-credit.netlify.app"><strong>Open the live app</strong></a> ·
-  <a href="https://youtu.be/88uaY-HktWw"><strong>Watch the demo (2 min 19 s)</strong></a> ·
+  <a href="https://youtu.be/88uaY-HktWw"><strong>Watch the pitch (2 min 19 s)</strong></a> ·
   <a href="https://x.com/dems_thepenlord/status/2138001949073305994">Read the X thread</a> ·
   <a href="#run-it-yourself">Run it yourself</a> ·
   <a href="docs/EVIDENCE.md">See the transactions</a> ·
@@ -191,7 +191,7 @@ These rules are enforced onchain, not only in the app.
 | Sent a reminder | [`0x5fbea48a…ab86d43c`](https://testnet.bscscan.com/tx/0x5fbea48aca99b9d092854a45a5e977d3e3f729fe079228eff05a8cd9ab86d43c) |
 | Stopped vouching for someone | [`0xeba53ba0…b211c03e`](https://testnet.bscscan.com/tx/0xeba53ba02504413aeeded81289b69c8bed30d38ef94bba752ba64b25b211c03e) |
 
-[The evidence page](docs/EVIDENCE.md) lists these and more, 49 in all, with full hashes, times and gas. It includes the purchase filmed for the demo video, which used an earlier version of the contracts.
+[The evidence page](docs/EVIDENCE.md) lists these and more, 63 in all, with full hashes, times and gas. It includes every transaction in the demo video, and the purchase filmed for the pitch video, which used an earlier version of the contracts.
 
 These purchases were made between our own test accounts. The money isn't real, but the transactions are.
 

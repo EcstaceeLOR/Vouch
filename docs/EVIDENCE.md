@@ -52,16 +52,39 @@ What to compare:
 - **Declined and accepted look the same.** The $150 payment in [`0x6273e44d…`](https://testnet.bscscan.com/tx/0x6273e44d2d6b019c322cc002463803ee5cc52fae6ff668e3ebbc6e27b6965119) was declined and used 1,419,971 gas. The $5 payment in [`0x82ad2e5a…`](https://testnet.bscscan.com/tx/0x82ad2e5a6a6089254d4f6026e0246778bd6f1bdbe29109bb6d4c0b85f5f92047) was accepted and used 1,419,995. The difference of 24 comes from zero bytes in the random encrypted data, which cost less to send.
 - **Fees follow public history, not the result.** The $5 payment in [`0x26eca20a…`](https://testnet.bscscan.com/tx/0x26eca20a8ded4323c1a2c8d2ab64049930183ce8640bc2ed71e79383650fce0f) used 17,062 more gas than the declined one. It was the fifth record in Maryam's history, and the contract keeps four records in each storage slot, so it had to open a new slot. Anyone can already count those records, and a declined payment would have opened the slot too.
 
+## The demo video
+
+The demo video shows the app on the live contracts. These are the transactions you see in it.
+
+| Time (UTC) | What happened | Gas | Transaction |
+| --- | --- | ---: | --- |
+| Dec&nbsp;29,&nbsp;22:59 | Kenny vouches for Maryam, up to a hidden limit | 728,151 | [`0xf3c75866a69b487c3962ed5b994b1adedd49f88550ddfccca990110c80126565`](https://testnet.bscscan.com/tx/0xf3c75866a69b487c3962ed5b994b1adedd49f88550ddfccca990110c80126565) |
+| Dec&nbsp;29,&nbsp;23:12 | Maryam vouches for you, up to a hidden limit | 728,163 | [`0xf04448813fc775659e65b45e3d9140c4542dc94f428e1cd924d441972f23cfad`](https://testnet.bscscan.com/tx/0xf04448813fc775659e65b45e3d9140c4542dc94f428e1cd924d441972f23cfad) |
+| Dec&nbsp;29,&nbsp;23:14 | You pay Kenny $50 through Maryam | 1,579,571 | [`0x9d2c7a85344e00f87cf12465ba4377d04099b7981d82b6607fbc634240e8c13e`](https://testnet.bscscan.com/tx/0x9d2c7a85344e00f87cf12465ba4377d04099b7981d82b6607fbc634240e8c13e) |
+| Dec&nbsp;29,&nbsp;23:24 | Kenny asks Maryam to pay by a hidden date | 363,963 | [`0xc5606e01b98d5eefd335230a9114edcc80da110983f8a5f32bcf46acfbbabbd5`](https://testnet.bscscan.com/tx/0xc5606e01b98d5eefd335230a9114edcc80da110983f8a5f32bcf46acfbbabbd5) |
+| Dec&nbsp;29,&nbsp;23:27 | Maryam lets the repayments contract move their confidential USDC, once | 51,198 | [`0x46e42184664acc88151448fcf2b6add0b1e0ed81fab7ccc860d7564ee16845d9`](https://testnet.bscscan.com/tx/0x46e42184664acc88151448fcf2b6add0b1e0ed81fab7ccc860d7564ee16845d9) |
+| Dec&nbsp;29,&nbsp;23:27 | Maryam agrees to repay automatically | 390,922 | [`0xdaaf0354ac4a601e27887b3fc6fac4a0bdcbc8e81bf4e19eb5456fcd9b9f2f20`](https://testnet.bscscan.com/tx/0xdaaf0354ac4a601e27887b3fc6fac4a0bdcbc8e81bf4e19eb5456fcd9b9f2f20) |
+| Dec&nbsp;29,&nbsp;23:32 | You mint test USDC | 52,575 | [`0x0c3fc6dd1cc45e68a1830259b6868bd7c764b7b3b65c5718496323285869eb36`](https://testnet.bscscan.com/tx/0x0c3fc6dd1cc45e68a1830259b6868bd7c764b7b3b65c5718496323285869eb36) |
+| Dec&nbsp;29,&nbsp;23:32 | You let the confidential USDC contract take it | 46,892 | [`0x33557eb296b08ff93ef71f787444a730f500a17ec0845be0b76df4a78bb2e109`](https://testnet.bscscan.com/tx/0x33557eb296b08ff93ef71f787444a730f500a17ec0845be0b76df4a78bb2e109) |
+| Dec&nbsp;29,&nbsp;23:32 | You turn test USDC into confidential USDC | 374,961 | [`0xad94590ea1221b37b1348cfa96479917289c08d026cb0270cbfb0bed01bbca6f`](https://testnet.bscscan.com/tx/0xad94590ea1221b37b1348cfa96479917289c08d026cb0270cbfb0bed01bbca6f) |
+| Dec&nbsp;29,&nbsp;23:33 | You settle $50 with Maryam in confidential USDC | 1,904,318 | [`0x466d9c648e9e2d8d8336f734eb2792ba8b64f9b503cbc9445b51fb1cb6b38b55`](https://testnet.bscscan.com/tx/0x466d9c648e9e2d8d8336f734eb2792ba8b64f9b503cbc9445b51fb1cb6b38b55) |
+| Dec&nbsp;29,&nbsp;23:35 | Kenny collects the $50 from Maryam | 2,185,390 | [`0x73561131e52672a3f181837596cf4604bb42b1b26874d9f31cfbba626f4c8604`](https://testnet.bscscan.com/tx/0x73561131e52672a3f181837596cf4604bb42b1b26874d9f31cfbba626f4c8604) |
+| Dec&nbsp;29,&nbsp;23:46 | You try to pay $150, over the limit: declined | 1,419,995 | [`0xc390678e0c312d76d97ac137328a711ee2a9bb83d8fce49f58a3b57a0a8f1f18`](https://testnet.bscscan.com/tx/0xc390678e0c312d76d97ac137328a711ee2a9bb83d8fce49f58a3b57a0a8f1f18) |
+| Dec&nbsp;29,&nbsp;23:49 | Maryam stops vouching for you | 325,019 | [`0x8b26e84bbafbd63000826479889d19de604c6c2e5e744beea9bb3f7c10715409`](https://testnet.bscscan.com/tx/0x8b26e84bbafbd63000826479889d19de604c6c2e5e744beea9bb3f7c10715409) |
+| Dec&nbsp;29,&nbsp;23:51 | Maryam vouches for you again | 325,019 | [`0xc2ff3bc1366b976386ed2a80cf0e38d285efa41bbf01af4b7dfd76381149257a`](https://testnet.bscscan.com/tx/0xc2ff3bc1366b976386ed2a80cf0e38d285efa41bbf01af4b7dfd76381149257a) |
+
+We filmed Maryam's vouch twice, and the video uses the second one. The clock of Kenny's phone was moved back when she set the deadline, so that she could collect the same day.
+
 ## Earlier contracts
 
-The demo video was filmed on an earlier version. We replaced it after [our own review found two privacy gaps](PRIVACY.md#two-gaps-our-own-review-found). The app works the same way, and these transactions are still there to check.
+The pitch video was filmed on an earlier version. We replaced it after [our own review found two privacy gaps](PRIVACY.md#two-gaps-our-own-review-found). The app works the same way, and these transactions are still there to check.
 
 | Contract | Address | Deployed in |
 | --- | --- | --- |
 | Vouch, earlier | [`0x8b4c428F742301c731155fa7f14a39fCa96C70ff`](https://testnet.bscscan.com/address/0x8b4c428F742301c731155fa7f14a39fCa96C70ff) | [`0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6`](https://testnet.bscscan.com/tx/0xeeb03a8caf42d8c106d4757e5f2c4b903654f3d31fc17164906baae5499ddeb6) |
 | Repayments, earlier | [`0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05`](https://testnet.bscscan.com/address/0x0E14C7baD883a23eCA8c5b6c6C2e81c12EcCFB05) | [`0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9`](https://testnet.bscscan.com/tx/0xa1c5704114982684943694974915fa81fd01c5e04b3303c1affddb7c3c31a2a9) |
 
-### The purchase in the demo video
+### The purchase in the pitch video
 
 | Time (UTC) | What happened | Gas | Transaction |
 | --- | --- | ---: | --- |
